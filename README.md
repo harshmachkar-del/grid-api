@@ -33,10 +33,14 @@ pip install -r requirements.txt
 ```
 
 ### 4. Run the API Server
+
+You can run the API locally using Uvicorn:
 ```bash
 uvicorn main:app --reload --port 8000
 ```
-The API documentation is accessible at `http://localhost:8000/docs`.
+Alternatively, you can use the **live production API** hosted at:
+- **API Base URL**: `https://grid-api-3n0j.onrender.com`
+- **Interactive API Docs (Swagger UI)**: `https://grid-api-3n0j.onrender.com/docs`
 
 ### 5. Run Tests
 ```bash
@@ -51,7 +55,7 @@ pytest
 
 ```bash
 curl -X 'POST' \
-  'http://localhost:8000/optimize/24h' \
+  'https://grid-api-3n0j.onrender.com/optimize/24h' \
   -H 'accept: application/json' \
   -H 'Content-Type: application/json' \
   -H 'X-API-Key: dev-test-key' \
@@ -75,8 +79,8 @@ Use the included `GridClient` SDK located in `sdk/grid_client.py`:
 ```python
 from sdk.grid_client import GridClient, GridClientError
 
-# Initialize the client with API key authentication
-client = GridClient(base_url="http://localhost:8000", api_key="dev-test-key")
+# Initialize the client with the live hosted API URL (or http://localhost:8000 for local development)
+client = GridClient(base_url="https://grid-api-3n0j.onrender.com", api_key="dev-test-key")
 
 # Check API health
 health = client.health_check()

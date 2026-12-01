@@ -12,7 +12,7 @@ class GridClientError(Exception):
 class GridClient:
     """Python SDK Client for the Grid & Battery Optimization API."""
 
-    def __init__(self, base_url: str = "http://localhost:8000", api_key: str = "dev-test-key", timeout: float = 10.0):
+    def __init__(self, base_url: str = "https://grid-api-3n0j.onrender.com", api_key: str = "dev-test-key", timeout: float = 10.0):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.timeout = timeout
