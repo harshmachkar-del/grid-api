@@ -113,11 +113,14 @@ def get_key_record(api_key: str) -> Optional[Dict[str, Any]]:
 def increment_usage(api_key: str) -> None:
     db = get_firestore_client()
     if db is not None:
+        from firebase_admin import firestore
+
         doc_ref = db.collection("api_keys").document(api_key)
-        doc = doc_ref.get()
-        if doc.exists:
-            current_usage = doc.to_dict().get("usage_count", 0)
-            doc_ref.update({"usage_count": current_usage + 1})
+        if not doc_ref.get().exists:
+            return
+        # Atomic field transform: guarantees +1 even under concurrent requests,
+        # unlike a read-modify-write which can lose updates.
+        doc_ref.update({"usage_count": firestore.Increment(1)})
         return
     
     conn = get_db_connection()

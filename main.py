@@ -18,6 +18,10 @@ app = FastAPI(
 API_KEY_NAME = "X-API-Key"
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 
+def is_legacy_key(api_key: str) -> bool:
+    """Return True for the shared env-based key, which is not metered."""
+    return api_key == os.getenv("API_KEY", "dev-test-key")
+
 def verify_api_key(api_key: Optional[str] = Security(api_key_header)):
     if not api_key:
         raise HTTPException(
@@ -26,8 +30,7 @@ def verify_api_key(api_key: Optional[str] = Security(api_key_header)):
         )
     
     # 1. Check legacy/env key for backward compatibility
-    expected_key = os.getenv("API_KEY", "dev-test-key")
-    if api_key == expected_key:
+    if is_legacy_key(api_key):
         return {"email": "admin@system.local", "usage_count": 0, "monthly_quota": 999999}
 
     # 2. Check key store database
@@ -107,14 +110,19 @@ def get_usage(record: dict = Security(verify_api_key)):
     }
 
 @app.post("/optimize/24h")
-def optimize_24h_schedule(req: OptimizationRequest, record: dict = Security(verify_api_key)):
+def optimize_24h_schedule(
+    req: OptimizationRequest,
+    record: dict = Security(verify_api_key),
+    api_key: Optional[str] = Security(api_key_header),
+):
     if req.initial_soc_kwh > req.battery_capacity_kwh:
         raise HTTPException(status_code=400, detail="Initial charge cannot exceed battery capacity.")
 
-    # Increment usage count if not legacy dev key
-    api_key_val = record.get("api_key")
-    if api_key_val:
-        increment_usage(api_key_val)
+    # Meter every valid database-backed key exactly once per optimization call.
+    # Use the raw header key instead of relying on the record shape returned by
+    # the backing store, so both Firestore and SQLite increment reliably.
+    if api_key and not is_legacy_key(api_key):
+        increment_usage(api_key)
 
     T = 24
     tariffs = np.array(req.hourly_tariffs)

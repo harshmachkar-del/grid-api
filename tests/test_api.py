@@ -37,3 +37,26 @@ def test_generate_key_and_check_usage():
     usage = usage_res.json()
     assert usage["monthly_quota"] == 1000
     assert usage["remaining_quota"] == 1000 - usage["usage_count"]
+
+
+def test_optimize_increments_usage_count():
+    gen_res = client.post("/keys/generate", json={"email": "metered-user@example.com"})
+    assert gen_res.status_code == 200
+    api_key = gen_res.json()["api_key"]
+
+    before = client.get("/keys/usage", headers={"X-API-Key": api_key}).json()
+    assert before["usage_count"] == 0
+
+    opt_res = client.post(
+        "/optimize/24h",
+        json={
+            "hourly_tariffs": [1.0] * 24,
+            "hourly_load_kwh": [10.0] * 24,
+        },
+        headers={"X-API-Key": api_key},
+    )
+    assert opt_res.status_code == 200
+
+    after = client.get("/keys/usage", headers={"X-API-Key": api_key}).json()
+    assert after["usage_count"] == before["usage_count"] + 1
+    assert after["remaining_quota"] == after["monthly_quota"] - after["usage_count"]

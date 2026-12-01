@@ -60,9 +60,10 @@ def test_firestore_backend_helpers(monkeypatch):
         assert record["email"] == "firestore_user@example.com"
         assert record["usage_count"] == 2
 
-        # Test increment_usage
+        # Test increment_usage (atomic +1 field transform)
+        from firebase_admin import firestore as fb_firestore
         ks.increment_usage(res["api_key"])
-        mock_doc.update.assert_called_once_with({"usage_count": 3})
+        mock_doc.update.assert_called_once_with({"usage_count": fb_firestore.Increment(1)})
 
         # Test get_usage helper
         usage = ks.get_usage(res["api_key"])
