@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grid & Battery Optimization API - Developer Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            bg: '#0b0f19',
+                            card: '#111827',
+                            border: '#1f2937',
+                            muted: '#9ca3af'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>hljs.highlightAll();</script>
+</head>
+<body class="bg-dark-bg text-gray-100 min-h-screen font-sans antialiased selection:bg-emerald-500 selection:text-white">
+    <!-- Header / Navbar -->
+    <header class="border-b border-dark-border bg-dark-card/50 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-bolt text-gray-950 text-xl font-bold"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">GridAPI</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.3.0</span>
+                </div>
+            </div>
+            <nav class="flex items-center space-x-6 text-sm">
+                <a href="#hero" class="text-gray-300 hover:text-emerald-400 transition">Overview</a>
+                <a href="#get-key" class="text-gray-300 hover:text-emerald-400 transition">API Keys</a>
+                <a href="#check-usage" class="text-gray-300 hover:text-emerald-400 transition">Usage</a>
+                <a href="#quickstart" class="text-gray-300 hover:text-emerald-400 transition">SDK Quickstart</a>
+                <a href="/docs" target="_blank" class="flex items-center space-x-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-semibold transition shadow-lg shadow-emerald-500/10">
+                    <span>Interactive Docs</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+        
+        <!-- 1. Modern Hero Section -->
+        <section id="hero" class="relative overflow-hidden rounded-3xl bg-gradient-to-b from-dark-card to-dark-bg border border-dark-border p-8 sm:p-12 lg:p-16 text-center">
+            <div class="absolute inset-0 bg-[linear-gradient(to_right,#1f293715_1px,transparent_1px),linear-gradient(to_bottom,#1f293715_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]"></div>
+            <div class="relative z-10 max-w-3xl mx-auto space-y-6">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-mono uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                    <span>High-Performance Optimization Engine</span>
+                </div>
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white">
+                    24-Hour Grid & Battery <span class="bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent">Optimization API</span>
+                </h1>
+                <p class="text-lg sm:text-xl text-dark-muted leading-relaxed">
+                    Power your energy management systems, virtual power plants (VPPs), and microgrids with advanced linear programming. Maximize battery arbitrage, shave peak loads, and integrate solar generation seamlessly.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-4 pt-4">
+                    <a href="#get-key" class="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold transition shadow-xl shadow-emerald-500/20 flex items-center space-x-2">
+                        <span>Get Free API Key</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                    <a href="/docs" target="_blank" class="px-6 py-3.5 rounded-xl bg-dark-border hover:bg-gray-800 text-white font-medium transition border border-gray-700 flex items-center space-x-2">
+                        <span>Explore /docs</span>
+                        <i class="fa-solid fa-book text-emerald-400"></i>
+                    </a>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-10 border-t border-dark-border text-left">
+                    <div class="space-y-1">
+                        <div class="text-2xl font-bold text-white font-mono">HiGHS LP</div>
+                        <div class="text-xs text-dark-muted">Lightning-fast solver</div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="text-2xl font-bold text-white font-mono">1,000 Free</div>
+                        <div class="text-xs text-dark-muted">Monthly API quota</div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="text-2xl font-bold text-white font-mono">24h Horizon</div>
+                        <div class="text-xs text-dark-muted">Hourly schedule output</div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="text-2xl font-bold text-white font-mono">99.9%</div>
+                        <div class="text-xs text-dark-muted">Uptime reliability</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Two Column Grid for Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- 2. Interactive "Get Free API Key" Card -->
+            <section id="get-key" class="rounded-2xl bg-dark-card border border-dark-border p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl relative">
+                <div class="space-y-3">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl">
+                        <i class="fa-solid fa-key"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white">Get Free API Key</h2>
+                    <p class="text-sm text-dark-muted">
+                        Enter your email address to instantly provision a live production API key with 1,000 free monthly optimization calls.
+                    </p>
+                </div>
+
+                <form id="key-form" class="space-y-4">
+                    <div>
+                        <label for="email-input" class="block text-xs font-mono uppercase tracking-wider text-dark-muted mb-2">Email Address</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-dark-muted">
+                                <i class="fa-solid fa-envelope"></i>
+                            </span>
+                            <input type="email" id="email-input" required placeholder="developer@company.com" 
+                                class="w-full pl-11 pr-4 py-3 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition font-mono text-sm">
+                        </div>
+                    </div>
+                    <button type="submit" id="generate-btn" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold transition shadow-lg shadow-emerald-500/10 flex items-center justify-center space-x-2">
+                        <span>Generate Key</span>
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </button>
+                </form>
+
+                <!-- Result Area (Hidden by default) -->
+                <div id="key-result-container" class="hidden space-y-3 pt-4 border-t border-dark-border">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono text-emerald-400 uppercase tracking-wider font-semibold">Your Live API Key</span>
+                        <span class="text-xs text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded">Save this key now!</span>
+                    </div>
+                    <div class="relative flex items-center">
+                        <input type="text" id="generated-key-output" readonly 
+                            class="w-full pl-4 pr-24 py-3 rounded-xl bg-dark-bg border border-emerald-500/50 text-emerald-300 font-mono text-sm focus:outline-none">
+                        <button type="button" id="copy-key-btn" onclick="copyApiKey()" 
+                            class="absolute right-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-xs font-bold transition flex items-center space-x-1.5">
+                            <i class="fa-solid fa-copy"></i>
+                            <span id="copy-btn-text">Copy</span>
+                        </button>
+                    </div>
+                    <p class="text-xs text-dark-muted">
+                        Quota: <span id="key-quota-output" class="text-white font-mono">1000</span> calls/month | Email: <span id="key-email-output" class="text-white font-mono"></span>
+                    </p>
+                </div>
+            </section>
+
+            <!-- 3. "Check API Usage" Card -->
+            <section id="check-usage" class="rounded-2xl bg-dark-card border border-dark-border p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl relative">
+                <div class="space-y-3">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 text-xl">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white">Check API Usage</h2>
+                    <p class="text-sm text-dark-muted">
+                        Paste your API key below to query <code class="text-cyan-400 font-mono">GET /keys/usage</code> and track your remaining monthly quota.
+                    </p>
+                </div>
+
+                <form id="usage-form" class="space-y-4">
+                    <div>
+                        <label for="usage-key-input" class="block text-xs font-mono uppercase tracking-wider text-dark-muted mb-2">API Key (<code class="text-emerald-400">gk_live_...</code> or test key)</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-dark-muted">
+                                <i class="fa-solid fa-key"></i>
+                            </span>
+                            <input type="text" id="usage-key-input" required placeholder="gk_live_..." 
+                                class="w-full pl-11 pr-4 py-3 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition font-mono text-sm">
+                        </div>
+                    </div>
+                    <button type="submit" id="usage-btn" class="w-full py-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-gray-950 font-bold transition shadow-lg shadow-cyan-500/10 flex items-center justify-center space-x-2">
+                        <span>Check Quota & Usage</span>
+                        <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    </button>
+                </form>
+
+                <!-- Usage Result Area (Hidden by default) -->
+                <div id="usage-result-container" class="hidden space-y-4 pt-4 border-t border-dark-border">
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-dark-bg p-3 rounded-xl border border-dark-border text-center">
+                            <div class="text-xs text-dark-muted uppercase font-mono">Used</div>
+                            <div id="stat-used" class="text-xl font-bold text-amber-400 font-mono mt-1">0</div>
+                        </div>
+                        <div class="bg-dark-bg p-3 rounded-xl border border-dark-border text-center">
+                            <div class="text-xs text-dark-muted uppercase font-mono">Remaining</div>
+                            <div id="stat-remaining" class="text-xl font-bold text-emerald-400 font-mono mt-1">1,000</div>
+                        </div>
+                        <div class="bg-dark-bg p-3 rounded-xl border border-dark-border text-center">
+                            <div class="text-xs text-dark-muted uppercase font-mono">Total Quota</div>
+                            <div id="stat-quota" class="text-xl font-bold text-white font-mono mt-1">1,000</div>
+                        </div>
+                    </div>
+                    <!-- Progress bar -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-mono text-dark-muted">
+                            <span>Quota Utilization</span>
+                            <span id="stat-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-dark-bg h-3 rounded-full overflow-hidden border border-dark-border">
+                            <div id="quota-progress-bar" class="bg-gradient-to-r from-emerald-500 to-cyan-500 h-full w-0 transition-all duration-500"></div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-dark-muted text-center font-mono">
+                        Account: <span id="stat-email" class="text-white"></span>
+                    </p>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- 4. Python SDK Quickstart Snippet -->
+        <section id="quickstart" class="rounded-2xl bg-dark-card border border-dark-border p-6 sm:p-8 space-y-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-2">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono uppercase tracking-wider">
+                        <span>Python SDK</span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white">GridClient Quickstart</h2>
+                    <p class="text-sm text-dark-muted">
+                        Get started instantly in Python using our official <code class="text-emerald-400 font-mono">GridClient</code> SDK.
+                    </p>
+                </div>
+                <button onclick="copySdkCode()" class="px-4 py-2.5 rounded-xl bg-dark-border hover:bg-gray-800 text-white text-xs font-bold transition border border-gray-700 flex items-center space-x-2 self-start sm:self-auto">
+                    <i class="fa-solid fa-copy text-emerald-400"></i>
+                    <span id="copy-sdk-text">Copy Python Code</span>
+                </button>
+            </div>
+
+            <div class="rounded-xl overflow-hidden border border-dark-border bg-[#1e1e1e]">
+                <div class="flex items-center justify-between px-4 py-3 bg-[#2d2d2d] border-b border-gray-700 text-xs font-mono text-gray-400">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span>
+                        <span class="w-3 h-3 rounded-full bg-yellow-500 inline-block"></span>
+                        <span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span>
+                        <span class="ml-2 text-gray-300">quickstart.py</span>
+                    </div>
+                    <span>Python 3.8+</span>
+                </div>
+                <pre class="p-4 overflow-x-auto text-sm font-mono leading-relaxed"><code id="sdk-code-snippet" class="language-python">from sdk.grid_client import GridClient
+
+# Initialize the client with your API key
+client = GridClient(
+    base_url="http://localhost:8000",  # Or your hosted deployment URL
+    api_key="gk_live_YOUR_API_KEY_HERE"
+)
+
+# 1. Check health
+health = client.health_check()
+print("API Status:", health)
+
+# 2. Run 24-hour battery optimization with solar integration
+tariffs = [1.2, 1.1, 1.0, 0.9, 0.8, 0.8, 0.9, 1.2, 1.8, 2.2, 2.5, 2.3, 
+           2.0, 1.8, 1.7, 1.8, 2.1, 2.8, 3.2, 3.0, 2.6, 2.1, 1.6, 1.3]
+
+loads =   [15.0, 14.0, 13.0, 12.0, 12.0, 14.0, 18.0, 25.0, 30.0, 32.0, 30.0, 28.0,
+           26.0, 25.0, 24.0, 26.0, 32.0, 40.0, 45.0, 42.0, 35.0, 28.0, 22.0, 18.0]
+
+solar =   [0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 8.0, 18.0, 28.0, 35.0, 38.0, 36.0,
+           32.0, 26.0, 18.0, 10.0, 4.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+try:
+    result = client.optimize_24h(
+        hourly_tariffs=tariffs,
+        hourly_load_kwh=loads,
+        hourly_solar_kwh=solar,
+        battery_capacity_kwh=100.0,
+        max_power_kw=25.0,
+        initial_soc_kwh=30.0,
+        efficiency=0.90
+    )
+    
+    summary = result["summary"]
+    print("Optimization Successful!")
+    print(f"Baseline Cost: ${summary['baseline_cost']:.2f}")
+    print(f"Optimized Cost: ${summary['optimized_cost']:.2f}")
+    print(f"Net Savings:   ${summary['net_savings']:.2f} ({summary['savings_percentage']}%)")
+    
+except Exception as e:
+    print("Optimization failed:", e)
+</code></pre>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-dark-border bg-dark-card/30 mt-20 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-dark-muted font-mono">
+            <div>Grid & Battery Optimization API &bull; Built with FastAPI & HiGHS LP Solver</div>
+            <div class="flex items-center space-x-6">
+                <a href="/docs" target="_blank" class="hover:text-emerald-400 transition">Swagger /docs</a>
+                <a href="/redoc" target="_blank" class="hover:text-emerald-400 transition">ReDoc</a>
+                <a href="/health" class="hover:text-emerald-400 transition">GET /health</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive JavaScript -->
+    <script>
+        // 1. Generate Key Handler
+        document.getElementById('key-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email-input').value;
+            const btn = document.getElementById('generate-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Generating...</span>`;
+
+            try {
+                const res = await fetch('/keys/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    document.getElementById('generated-key-output').value = data.api_key;
+                    document.getElementById('key-quota-output').textContent = data.monthly_quota;
+                    document.getElementById('key-email-output').textContent = data.email;
+                    document.getElementById('key-result-container').classList.remove('hidden');
+                    
+                    // Automatically populate usage key input too for convenience
+                    document.getElementById('usage-key-input').value = data.api_key;
+                } else {
+                    alert('Error: ' + (data.detail || JSON.stringify(data)));
+                }
+            } catch (err) {
+                alert('Network error while generating API key.');
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Generate Key</span><i class="fa-solid fa-wand-magic-sparkles"></i>`;
+            }
+        });
+
+        // Copy API Key
+        function copyApiKey() {
+            const input = document.getElementById('generated-key-output');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(input.value);
+            
+            const btnText = document.getElementById('copy-btn-text');
+            btnText.textContent = 'Copied!';
+            setTimeout(() => {
+                btnText.textContent = 'Copy';
+            }, 2000);
+        }
+
+        // 2. Check Usage Handler
+        document.getElementById('usage-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const apiKey = document.getElementById('usage-key-input').value.trim();
+            const btn = document.getElementById('usage-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Checking...</span>`;
+
+            try {
+                const res = await fetch('/keys/usage', {
+                    method: 'GET',
+                    headers: { 'X-API-Key': apiKey }
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    document.getElementById('stat-used').textContent = data.usage_count.toLocaleString();
+                    document.getElementById('stat-remaining').textContent = data.remaining_quota.toLocaleString();
+                    document.getElementById('stat-quota').textContent = data.monthly_quota.toLocaleString();
+                    document.getElementById('stat-email').textContent = data.email;
+                    
+                    const pct = Math.min(100, Math.max(0, (data.usage_count / data.monthly_quota) * 100)).toFixed(1);
+                    document.getElementById('stat-percent').textContent = pct + '%';
+                    document.getElementById('quota-progress-bar').style.width = pct + '%';
+                    
+                    document.getElementById('usage-result-container').classList.remove('hidden');
+                } else {
+                    alert('Error: ' + (data.detail || JSON.stringify(data)));
+                }
+            } catch (err) {
+                alert('Network error while fetching usage quota.');
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Check Quota & Usage</span><i class="fa-solid fa-magnifying-glass-chart"></i>`;
+            }
+        });
+
+        // Copy SDK Code
+        function copySdkCode() {
+            const codeText = document.getElementById('sdk-code-snippet').innerText;
+            navigator.clipboard.writeText(codeText);
+            const btnText = document.getElementById('copy-sdk-text');
+            btnText.textContent = 'Copied Code!';
+            setTimeout(() => {
+                btnText.textContent = 'Copy Python Code';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>

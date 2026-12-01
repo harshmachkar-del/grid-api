@@ -22,7 +22,7 @@ class GridClient:
 
     def health_check(self) -> Dict[str, Any]:
         """Check API health status."""
-        url = f"{self.base_url}/"
+        url = f"{self.base_url}/health"
         try:
             response = self.session.get(url, timeout=self.timeout)
             response.raise_for_status()

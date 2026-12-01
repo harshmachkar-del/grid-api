@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, Header, Security
+from fastapi.responses import HTMLResponse
 from fastapi.security import APIKeyHeader
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field, EmailStr
@@ -63,9 +64,17 @@ class OptimizationRequest(BaseModel):
     initial_soc_kwh: float = Field(20.0, ge=0, description="Starting battery charge in kWh")
     efficiency: float = Field(0.90, gt=0, le=1.0, description="Round-trip battery efficiency (0.0 to 1.0)")
 
-@app.get("/")
+@app.get("/health")
 def health_check():
     return {"status": "online", "engine": "24h-LP-Optimizer", "version": "0.3.0"}
+
+@app.get("/", response_class=HTMLResponse)
+def serve_developer_portal():
+    portal_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "index.html")
+    if os.path.exists(portal_path):
+        with open(portal_path, "r", encoding="utf-8") as f:
+            return f.read()
+    return "<h3>Developer Portal HTML not found.</h3>"
 
 @app.post("/keys/generate")
 def generate_key(req: KeyGenerationRequest):
