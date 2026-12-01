@@ -1,29 +1,53 @@
 from fastapi import FastAPI, HTTPException, Header, Security
 from fastapi.security import APIKeyHeader
 from fastapi.testclient import TestClient
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
 import os
 import numpy as np
 from scipy.optimize import linprog
+from db.key_store import create_api_key, get_key_record, increment_usage
 
 app = FastAPI(
     title="Grid & Battery Optimization API",
     description="24-hour linear programming engine for battery arbitrage and peak shaving.",
-    version="0.2.0"
+    version="0.3.0"
 )
 
 API_KEY_NAME = "X-API-Key"
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 
 def verify_api_key(api_key: Optional[str] = Security(api_key_header)):
-    expected_key = os.getenv("API_KEY", "dev-test-key")
-    if api_key != expected_key:
+    if not api_key:
         raise HTTPException(
             status_code=401,
-            detail="Invalid or missing API key. Provide a valid X-API-Key header."
+            detail="Missing API key. Provide a valid X-API-Key header."
         )
-    return api_key
+    
+    # 1. Check legacy/env key for backward compatibility
+    expected_key = os.getenv("API_KEY", "dev-test-key")
+    if api_key == expected_key:
+        return {"email": "admin@system.local", "usage_count": 0, "monthly_quota": 999999}
+
+    # 2. Check key store database
+    record = get_key_record(api_key)
+    if not record:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid API key."
+        )
+    
+    # 3. Check monthly quota
+    if record["usage_count"] >= record["monthly_quota"]:
+        raise HTTPException(
+            status_code=429,
+            detail="Monthly quota exceeded."
+        )
+
+    return record
+
+class KeyGenerationRequest(BaseModel):
+    email: EmailStr
 
 class OptimizationRequest(BaseModel):
     hourly_tariffs: List[float] = Field(..., min_length=24, max_length=24, description="24 hourly electricity rates (e.g., INR/kWh or USD/kWh)")
@@ -41,12 +65,47 @@ class OptimizationRequest(BaseModel):
 
 @app.get("/")
 def health_check():
-    return {"status": "online", "engine": "24h-LP-Optimizer", "version": "0.2.0"}
+    return {"status": "online", "engine": "24h-LP-Optimizer", "version": "0.3.0"}
+
+@app.post("/keys/generate")
+def generate_key(req: KeyGenerationRequest):
+    record = create_api_key(email=req.email, monthly_quota=1000)
+    return {
+        "api_key": record["api_key"],
+        "email": record["email"],
+        "monthly_quota": record["monthly_quota"],
+        "message": "API key generated successfully. Save this key as it will not be shown again."
+    }
+
+@app.get("/keys/usage")
+def get_usage(record: dict = Security(verify_api_key)):
+    # If using legacy dev-test-key, record["email"] might be admin@system.local
+    api_key_used = record.get("api_key", "dev-test-key")
+    # Fetch fresh from db if present
+    db_record = get_key_record(api_key_used)
+    if db_record:
+        return {
+            "email": db_record["email"],
+            "usage_count": db_record["usage_count"],
+            "monthly_quota": db_record["monthly_quota"],
+            "remaining_quota": db_record["monthly_quota"] - db_record["usage_count"]
+        }
+    return {
+        "email": record["email"],
+        "usage_count": record["usage_count"],
+        "monthly_quota": record["monthly_quota"],
+        "remaining_quota": record["monthly_quota"] - record["usage_count"]
+    }
 
 @app.post("/optimize/24h")
-def optimize_24h_schedule(req: OptimizationRequest, api_key: str = Security(verify_api_key)):
+def optimize_24h_schedule(req: OptimizationRequest, record: dict = Security(verify_api_key)):
     if req.initial_soc_kwh > req.battery_capacity_kwh:
         raise HTTPException(status_code=400, detail="Initial charge cannot exceed battery capacity.")
+
+    # Increment usage count if not legacy dev key
+    api_key_val = record.get("api_key")
+    if api_key_val:
+        increment_usage(api_key_val)
 
     T = 24
     tariffs = np.array(req.hourly_tariffs)
@@ -58,20 +117,8 @@ def optimize_24h_schedule(req: OptimizationRequest, api_key: str = Security(veri
     eta = np.sqrt(req.efficiency)
 
     # Decision variables: [charge_0..23, discharge_0..23] (48 variables total)
-    # Objective: Minimize total grid electricity cost = sum(tariff[t] * (net_load[t] + charge[t] - discharge[t]))
-    # Ignoring constant sum(tariff[t] * net_load[t]), we minimize: sum(tariff[t] * charge[t] - tariff[t] * discharge[t])
     c = np.concatenate([tariffs, -tariffs])
-
-    # Bounds: 0 <= charge[t] <= max_power_kw, 0 <= discharge[t] <= max_power_kw
     bounds = [(0, req.max_power_kw)] * T + [(0, req.max_power_kw)] * T
-
-    # Inequality constraints (A_ub @ x <= b_ub):
-    # 1) State of Charge (SoC) at every hour t <= battery_capacity_kwh:
-    #    initial_soc + sum_{k=0..t}(eta * charge[k] - (1/eta) * discharge[k]) <= capacity
-    # 2) State of Charge (SoC) at every hour t >= 0:
-    #    -sum_{k=0..t}(eta * charge[k] - (1/eta) * discharge[k]) <= initial_soc
-    # 3) Grid export prevention (cannot discharge more than net building load):
-    #    discharge[t] - charge[t] <= net_load[t]
 
     A_ub = []
     b_ub = []
@@ -166,3 +213,34 @@ def test_optimization_with_solar():
     assert "hourly_schedule" in data
     assert data["hourly_schedule"][0]["solar_kwh"] == 5.0
     assert data["hourly_schedule"][0]["net_load_kwh"] == 5.0
+
+def test_key_generation_and_quota_enforcement():
+    client = TestClient(app)
+    
+    # 1. Generate key
+    gen_res = client.post("/keys/generate", json={"email": "testuser@example.com"})
+    assert gen_res.status_code == 200
+    gen_data = gen_res.json()
+    assert "api_key" in gen_data
+    api_key = gen_data["api_key"]
+    assert api_key.startswith("gk_live_")
+
+    # 2. Check usage
+    usage_res = client.get("/keys/usage", headers={"X-API-Key": api_key})
+    assert usage_res.status_code == 200
+    usage_data = usage_res.json()
+    assert usage_data["email"] == "testuser@example.com"
+    assert usage_data["usage_count"] == 0
+    assert usage_data["monthly_quota"] == 1000
+
+    # 3. Optimize call and verify usage increment
+    tariffs = [1.0] * 24
+    loads = [10.0] * 24
+    opt_res = client.post("/optimize/24h", json={
+        "hourly_tariffs": tariffs,
+        "hourly_load_kwh": loads
+    }, headers={"X-API-Key": api_key})
+    assert opt_res.status_code == 200
+
+    usage_res2 = client.get("/keys/usage", headers={"X-API-Key": api_key})
+    assert usage_res2.json()["usage_count"] == 1

@@ -51,7 +51,24 @@ pytest
 
 ## API Usage Examples
 
-### 1. cURL Example
+### 0. Generate an API Key
+```bash
+curl -X 'POST' \
+  'https://grid-api-3n0j.onrender.com/keys/generate' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{"email": "user@example.com"}'
+```
+
+### 1. Check Usage & Quota
+```bash
+curl -X 'GET' \
+  'https://grid-api-3n0j.onrender.com/keys/usage' \
+  -H 'accept: application/json' \
+  -H 'X-API-Key: gk_live_YOUR_API_KEY'
+```
+
+### 2. cURL Optimization Example
 
 ```bash
 curl -X 'POST' \
