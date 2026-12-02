@@ -37,11 +37,12 @@
                 </div>
                 <div>
                     <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">GridAPI</span>
-                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.7.0</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.8.0</span>
                 </div>
             </div>
             <nav class="flex items-center space-x-6 text-sm">
                 <a href="#hero" class="text-gray-300 hover:text-emerald-400 transition">Overview</a>
+                <a href="#live-demo" class="text-gray-300 hover:text-emerald-400 transition">Live Demo</a>
                 <a href="#engines" class="text-gray-300 hover:text-emerald-400 transition">Engines</a>
                 <a href="#get-key" class="text-gray-300 hover:text-emerald-400 transition">API Keys</a>
                 <a href="#check-usage" class="text-gray-300 hover:text-emerald-400 transition">Usage</a>
@@ -98,6 +99,145 @@
                     <div class="space-y-1">
                         <div class="text-2xl font-bold text-white font-mono">99.9%</div>
                         <div class="text-xs text-dark-muted">Uptime reliability</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Live 24h Battery & Solar Savings Simulator -->
+        <section id="live-demo" class="rounded-3xl bg-dark-card border border-cyan-500/30 p-6 sm:p-8 lg:p-10 shadow-xl shadow-cyan-500/5 space-y-8 relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div class="space-y-3 max-w-2xl">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-mono uppercase tracking-wider">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                        <span>Live Demo &bull; No API key required</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Live 24h Battery &amp; Solar Savings Simulator</h2>
+                    <p class="text-sm text-dark-muted">
+                        Run the same HiGHS linear program that powers the production API. Use the sample day below or paste your own 24-hour tariffs, load, and solar profiles, then see the optimal charge/discharge schedule instantly.
+                    </p>
+                </div>
+                <div class="text-xs font-mono text-dark-muted bg-dark-bg/70 border border-dark-border rounded-xl px-4 py-3 shrink-0">
+                    <div class="text-cyan-400 uppercase tracking-wider">Rate limit</div>
+                    <div class="text-white mt-1">20 runs / hour / IP</div>
+                    <div class="mt-1">Free key: 1,000 calls / month</div>
+                </div>
+            </div>
+
+            <div class="relative grid grid-cols-1 lg:grid-cols-5 gap-6">
+                <!-- Inputs -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="demo-capacity" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Battery kWh</label>
+                                <input id="demo-capacity" type="number" min="1" step="1" value="100"
+                                    class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                            <div>
+                                <label for="demo-power" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Max power kW</label>
+                                <input id="demo-power" type="number" min="0.1" step="0.1" value="25"
+                                    class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                            <div>
+                                <label for="demo-soc" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Initial SoC kWh</label>
+                                <input id="demo-soc" type="number" min="0" step="1" value="20"
+                                    class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                            <div>
+                                <label for="demo-efficiency" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Efficiency (0-1)</label>
+                                <input id="demo-efficiency" type="number" min="0.1" max="1" step="0.01" value="0.90"
+                                    class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                        </div>
+
+                        <details class="group rounded-xl border border-dark-border bg-dark-card/60">
+                            <summary class="cursor-pointer select-none px-3 py-2.5 text-xs font-mono uppercase tracking-wider text-cyan-300 flex items-center justify-between">
+                                <span>Custom 24h arrays</span>
+                                <i class="fa-solid fa-chevron-down text-[10px] transition group-open:rotate-180"></i>
+                            </summary>
+                            <div class="px-3 pb-3 space-y-3 border-t border-dark-border pt-3">
+                                <div>
+                                    <label for="demo-tariffs" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Tariffs (24, comma-separated)</label>
+                                    <textarea id="demo-tariffs" rows="2" spellcheck="false"
+                                        class="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-cyan-200 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-cyan-500 transition">1.0,1.0,1.0,1.0,1.0,1.0,1.2,1.5,2.0,2.5,2.5,2.0,1.5,1.5,1.5,2.0,3.0,3.5,3.0,2.0,1.5,1.2,1.0,1.0</textarea>
+                                </div>
+                                <div>
+                                    <label for="demo-load" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Load kWh (24, comma-separated)</label>
+                                    <textarea id="demo-load" rows="2" spellcheck="false"
+                                        class="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-emerald-200 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-cyan-500 transition">10,10,10,10,10,10,15,25,30,30,25,20,20,20,20,25,35,40,35,25,15,12,10,10</textarea>
+                                </div>
+                                <div>
+                                    <label for="demo-solar" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Solar kWh (24, comma-separated)</label>
+                                    <textarea id="demo-solar" rows="2" spellcheck="false"
+                                        class="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-amber-200 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-cyan-500 transition">0,0,0,0,0,0,2,5,10,15,20,25,25,20,15,10,5,2,0,0,0,0,0,0</textarea>
+                                </div>
+                            </div>
+                        </details>
+
+                        <button type="button" id="demo-run-btn" onclick="runLiveDemo()"
+                            class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-gray-950 font-bold transition shadow-lg shadow-cyan-500/20 flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-play"></i>
+                            <span>Run Live Optimization</span>
+                        </button>
+                        <div id="demo-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></div>
+                        <p class="text-[11px] text-dark-muted text-center">
+                            Powered by <span class="font-mono text-cyan-400">POST /demo/optimize</span> &mdash; the same LP engine as production.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div class="lg:col-span-3 space-y-5">
+                    <div id="demo-empty" class="h-full min-h-[280px] rounded-2xl bg-dark-bg border border-dashed border-dark-border flex flex-col items-center justify-center text-center p-8 space-y-3">
+                        <div class="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 text-2xl">
+                            <i class="fa-solid fa-chart-column"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">Your optimal day appears here</h3>
+                        <p class="text-sm text-dark-muted max-w-sm">Click <strong class="text-cyan-300">Run Live Optimization</strong> to see baseline cost, optimized cost, net savings, and the hour-by-hour battery schedule.</p>
+                    </div>
+
+                    <div id="demo-results" class="hidden space-y-5">
+                        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+                            <div class="rounded-xl bg-dark-bg border border-dark-border p-4">
+                                <div class="text-[10px] font-mono uppercase tracking-wider text-dark-muted">Baseline cost</div>
+                                <div id="demo-baseline" class="text-2xl font-bold text-white font-mono mt-1">$0.00</div>
+                                <div class="text-[10px] text-dark-muted mt-1">No battery dispatch</div>
+                            </div>
+                            <div class="rounded-xl bg-dark-bg border border-dark-border p-4">
+                                <div class="text-[10px] font-mono uppercase tracking-wider text-dark-muted">Optimized cost</div>
+                                <div id="demo-optimized" class="text-2xl font-bold text-cyan-300 font-mono mt-1">$0.00</div>
+                                <div class="text-[10px] text-dark-muted mt-1">LP-optimal dispatch</div>
+                            </div>
+                            <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4">
+                                <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300">Net savings</div>
+                                <div id="demo-savings" class="text-2xl font-bold text-emerald-400 font-mono mt-1">$0.00</div>
+                                <div class="text-[10px] text-emerald-300/70 mt-1">Per 24h day</div>
+                            </div>
+                            <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4">
+                                <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300">Savings %</div>
+                                <div id="demo-savings-pct" class="text-2xl font-bold text-emerald-400 font-mono mt-1">0.0%</div>
+                                <div class="text-[10px] text-emerald-300/70 mt-1">vs. baseline</div>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-bold text-white">Hourly battery charge / discharge</h3>
+                                    <p id="demo-meta" class="text-[10px] font-mono text-dark-muted mt-0.5"></p>
+                                </div>
+                                <div class="flex items-center gap-4 text-[10px] font-mono text-dark-muted">
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Charge</span>
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-500 inline-block"></span>Discharge</span>
+                                </div>
+                            </div>
+                            <div id="demo-chart" class="grid gap-1" style="grid-template-columns: repeat(24, minmax(0, 1fr));"></div>
+                            <div class="grid gap-1 text-[9px] font-mono text-dark-muted" style="grid-template-columns: repeat(24, minmax(0, 1fr));">
+                                <span>00</span><span></span><span></span><span>03</span><span></span><span></span><span>06</span><span></span><span></span><span>09</span><span></span><span></span><span>12</span><span></span><span></span><span>15</span><span></span><span></span><span>18</span><span></span><span></span><span>21</span><span></span><span>23</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -304,11 +444,11 @@ subject to  energy targets, windows, transformer limit</div>
                 </div>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Scale from prototype to production</h2>
                 <p class="text-sm text-dark-muted">
-                    Start free, then upgrade to Pro when your optimization volume grows. No long-term contracts, no surprise overage fees.
+                    Start free, then upgrade to Pro when your optimization volume grows — or commission a custom B2B integration when you need it built for you. No long-term contracts, no surprise overage fees.
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
                 <!-- Free Plan -->
                 <div class="rounded-2xl bg-dark-bg border border-dark-border p-6 sm:p-8 flex flex-col justify-between space-y-6">
                     <div class="space-y-4">
@@ -358,6 +498,35 @@ subject to  energy targets, windows, transformer limit</div>
                     <button type="button" onclick="openUpgradeModal()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-sm font-bold transition shadow-lg shadow-emerald-500/20 flex items-center justify-center space-x-2">
                         <span>Upgrade to Pro (50,000 calls/mo)</span>
                         <i class="fa-solid fa-arrow-up-right-dots"></i>
+                    </button>
+                </div>
+
+                <!-- Custom B2B Integration -->
+                <div class="relative rounded-2xl bg-gradient-to-b from-cyan-500/10 to-indigo-500/5 border border-cyan-500/40 p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-lg shadow-cyan-500/10">
+                    <div class="absolute -top-3 right-6">
+                        <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-cyan-500 text-gray-950 font-bold">Done for you</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xl font-bold text-white">Custom B2B Integration</h3>
+                            <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">One-time</span>
+                        </div>
+                        <div class="flex flex-wrap items-end gap-x-2 gap-y-1">
+                            <span class="text-4xl font-extrabold text-white font-mono">₹15,000</span>
+                            <span class="text-lg text-cyan-300 font-mono mb-1">/ $200</span>
+                            <span class="text-sm text-dark-muted mb-1">one-time</span>
+                        </div>
+                        <p class="text-sm text-dark-muted">We build and ship the integration for your product or site — not just an API key.</p>
+                        <ul class="space-y-2 text-sm text-gray-300">
+                            <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>Custom white-label solar / EV tariff calculator</span></li>
+                            <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>Home Assistant integration</span></li>
+                            <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>Dedicated API setup &amp; deployment</span></li>
+                            <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>50% upfront via UPI, balance on delivery</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="openB2bModal()" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-gray-950 text-sm font-bold transition shadow-lg shadow-cyan-500/20 flex items-center justify-center space-x-2">
+                        <span>Start B2B Project (50% upfront)</span>
+                        <i class="fa-solid fa-handshake"></i>
                     </button>
                 </div>
             </div>
@@ -573,6 +742,68 @@ except Exception as e:
         </div>
     </div>
 
+    <!-- Custom B2B Integration Modal -->
+    <div id="b2b-modal" class="hidden fixed inset-0 z-[100] items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-dark-card border border-cyan-500/30 p-6 sm:p-8 shadow-2xl space-y-5">
+            <div class="flex items-start justify-between gap-4">
+                <div class="space-y-1">
+                    <h3 class="text-xl font-bold text-white">Custom B2B Integration</h3>
+                    <p class="text-xs text-dark-muted">White-label calculator, Home Assistant, or dedicated API setup.</p>
+                </div>
+                <button type="button" onclick="closeB2bModal()" class="text-dark-muted hover:text-white transition" aria-label="Close B2B dialog">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="rounded-xl bg-dark-bg border border-cyan-500/30 p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">Project total</span>
+                    <span class="text-xs font-mono text-dark-muted">One-time</span>
+                </div>
+                <div class="flex flex-wrap items-end gap-x-2 gap-y-1">
+                    <span class="text-3xl font-extrabold text-white font-mono">₹15,000</span>
+                    <span class="text-base text-cyan-300 font-mono mb-0.5">/ $200</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
+                    <div class="rounded-lg bg-cyan-500/10 border border-cyan-500/20 px-3 py-2">
+                        <div class="font-mono uppercase tracking-wider text-cyan-300 text-[10px]">50% upfront</div>
+                        <div class="text-white font-mono mt-0.5">₹7,500 / $100</div>
+                    </div>
+                    <div class="rounded-lg bg-dark-card border border-dark-border px-3 py-2">
+                        <div class="font-mono uppercase tracking-wider text-dark-muted text-[10px]">Balance on delivery</div>
+                        <div class="text-white font-mono mt-0.5">₹7,500 / $100</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-xl bg-dark-bg border border-dark-border p-4 space-y-2">
+                <div class="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-cyan-400">
+                    <span>Pay 50% via UPI</span>
+                    <span class="text-dark-muted">Milestone 1</span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span id="b2b-upi-id" class="font-mono text-sm text-white break-all">Loading...</span>
+                    <button type="button" onclick="copyB2bUpi()" class="shrink-0 px-3 py-1.5 rounded-lg bg-dark-border hover:bg-gray-800 text-white text-xs font-bold transition border border-gray-700 flex items-center space-x-1.5">
+                        <i class="fa-solid fa-copy"></i>
+                        <span id="copy-b2b-upi-text">Copy</span>
+                    </button>
+                </div>
+                <p class="text-xs text-dark-muted">
+                    Pay <strong class="text-white">₹7,500 / $100</strong> upfront, then share your UTR and project brief. We start immediately and collect the balance when the integration ships.
+                </p>
+            </div>
+
+            <div id="b2b-unavailable" class="hidden text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+                UPI is not configured on this deployment yet. Set <code class="font-mono">PRO_UPI_ID</code> to enable direct B2B payments.
+            </div>
+
+            <div class="text-[11px] text-dark-muted space-y-1">
+                <p><strong class="text-gray-300">Typical scope:</strong> custom white-label solar/EV tariff calculator, Home Assistant integration, or a dedicated API deployment.</p>
+                <p>Includes integration review, deployment support, and a 14-day post-delivery bug-fix window.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="border-t border-dark-border bg-dark-card/30 mt-20 py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-dark-muted font-mono">
@@ -763,7 +994,10 @@ except Exception as e:
         });
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeUpgradeModal();
+            if (e.key === 'Escape') {
+                closeUpgradeModal();
+                closeB2bModal();
+            }
         });
 
         document.getElementById('upi-form').addEventListener('submit', async (e) => {
@@ -813,6 +1047,163 @@ except Exception as e:
                 btn.disabled = false;
                 btn.innerHTML = `<span>Submit UPI UTR for Verification</span><i class="fa-solid fa-paper-plane"></i>`;
             }
+        });
+
+        // 4. Live 24h Battery & Solar Savings Simulator
+        function parseDemoArray(elementId, label) {
+            const raw = document.getElementById(elementId).value.trim();
+            const values = raw.split(/[\s,]+/).filter(Boolean).map(Number);
+            if (values.length !== 24 || values.some((value) => !Number.isFinite(value))) {
+                throw new Error(`${label} must contain exactly 24 numeric values.`);
+            }
+            return values;
+        }
+
+        function formatMoney(value) {
+            return '$' + Number(value).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function renderDemoResult(data) {
+            const summary = data.summary || {};
+            document.getElementById('demo-baseline').textContent = formatMoney(summary.baseline_cost);
+            document.getElementById('demo-optimized').textContent = formatMoney(summary.optimized_cost);
+            document.getElementById('demo-savings').textContent = formatMoney(summary.net_savings);
+            document.getElementById('demo-savings-pct').textContent =
+                Number(summary.savings_percentage || 0).toFixed(1) + '%';
+
+            const schedule = data.hourly_schedule || [];
+            const maxFlow = Math.max(
+                1,
+                ...schedule.map((row) => Math.max(row.charge_kwh || 0, row.discharge_kwh || 0))
+            );
+
+            document.getElementById('demo-chart').innerHTML = schedule.map((row) => {
+                const chargeHeight = Math.round(((row.charge_kwh || 0) / maxFlow) * 100);
+                const dischargeHeight = Math.round(((row.discharge_kwh || 0) / maxFlow) * 100);
+                const hour = String(row.hour).padStart(2, '0');
+                const title = `${hour}:00 | tariff ${formatMoney(row.tariff)}/kWh | ` +
+                    `charge ${row.charge_kwh} kWh | discharge ${row.discharge_kwh} kWh | ` +
+                    `SoC ${row.battery_soc_kwh} kWh`;
+                return `
+                    <div class="flex flex-col items-center gap-1 min-w-0" title="${title}">
+                        <div class="w-full h-20 flex items-end rounded bg-dark-card/80">
+                            <div class="w-full rounded-t bg-emerald-500" style="height:${chargeHeight}%"></div>
+                        </div>
+                        <div class="w-full h-20 flex items-start rounded bg-dark-card/80">
+                            <div class="w-full rounded-b bg-orange-500" style="height:${dischargeHeight}%"></div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            const rate = data.rate_limit;
+            document.getElementById('demo-meta').textContent = rate
+                ? `24h LP solved \u2022 ${rate.remaining} of ${rate.limit} demo runs left this hour`
+                : '24h LP solved';
+
+            document.getElementById('demo-empty').classList.add('hidden');
+            document.getElementById('demo-results').classList.remove('hidden');
+        }
+
+        async function runLiveDemo() {
+            const btn = document.getElementById('demo-run-btn');
+            const errorBox = document.getElementById('demo-error');
+            errorBox.classList.add('hidden');
+
+            let payload;
+            try {
+                payload = {
+                    hourly_tariffs: parseDemoArray('demo-tariffs', 'Tariffs'),
+                    hourly_load_kwh: parseDemoArray('demo-load', 'Load'),
+                    hourly_solar_kwh: parseDemoArray('demo-solar', 'Solar'),
+                    battery_capacity_kwh: Number(document.getElementById('demo-capacity').value),
+                    max_power_kw: Number(document.getElementById('demo-power').value),
+                    initial_soc_kwh: Number(document.getElementById('demo-soc').value),
+                    efficiency: Number(document.getElementById('demo-efficiency').value)
+                };
+                if (payload.initial_soc_kwh > payload.battery_capacity_kwh) {
+                    throw new Error('Initial SoC cannot exceed battery capacity.');
+                }
+                if (!(payload.efficiency > 0 && payload.efficiency <= 1)) {
+                    throw new Error('Efficiency must be greater than 0 and at most 1.0.');
+                }
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Solving LP...</span>`;
+
+            try {
+                const res = await fetch('/demo/optimize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                let data = {};
+                try { data = await res.json(); } catch (_) {}
+
+                if (!res.ok) {
+                    const detail = data.detail;
+                    throw new Error(Array.isArray(detail)
+                        ? detail.map((item) => item.msg).join('; ')
+                        : (detail || 'The demo optimizer could not solve this scenario.'));
+                }
+
+                renderDemoResult(data);
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.classList.remove('hidden');
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-play"></i><span>Run Live Optimization</span>`;
+            }
+        }
+
+        // 5. Custom B2B integration checkout (50% upfront via UPI)
+        async function openB2bModal() {
+            const modal = document.getElementById('b2b-modal');
+            const upiEl = document.getElementById('b2b-upi-id');
+            const unavailable = document.getElementById('b2b-unavailable');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            upiEl.textContent = 'Loading...';
+            unavailable.classList.add('hidden');
+
+            const config = await loadBillingConfig();
+            const upiId = (config.upi_id || '').trim();
+            if (upiId) {
+                upiEl.textContent = upiId;
+            } else {
+                upiEl.textContent = 'Not configured';
+                unavailable.classList.remove('hidden');
+            }
+        }
+
+        function closeB2bModal() {
+            const modal = document.getElementById('b2b-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyB2bUpi() {
+            const upiId = document.getElementById('b2b-upi-id').textContent.trim();
+            if (!upiId || upiId === 'Loading...' || upiId === 'Not configured') return;
+            navigator.clipboard.writeText(upiId);
+            const label = document.getElementById('copy-b2b-upi-text');
+            label.textContent = 'Copied!';
+            setTimeout(() => {
+                label.textContent = 'Copy';
+            }, 2000);
+        }
+
+        document.getElementById('b2b-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'b2b-modal') closeB2bModal();
         });
 
         // Copy SDK Code

@@ -11,7 +11,7 @@ def test_health_check():
     data = response.json()
     assert data["status"] == "online"
     assert "EV-Fleet-LP" in data["engine"]
-    assert data["version"] == "0.7.0"
+    assert data["version"] == "0.8.0"
 
 
 def test_root_serves_developer_portal():

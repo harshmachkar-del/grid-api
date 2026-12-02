@@ -1,4 +1,4 @@
-from fastapi import Body, FastAPI, HTTPException, Header, Security, Request
+from fastapi import Body, FastAPI, HTTPException, Header, Security, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.security import APIKeyHeader
 from fastapi.testclient import TestClient
@@ -8,6 +8,8 @@ import hashlib
 import hmac
 import json
 import os
+import threading
+import time
 import numpy as np
 from scipy.optimize import linprog
 from db.key_store import (
@@ -25,7 +27,7 @@ app = FastAPI(
         "24-hour linear programming engines for battery arbitrage, peak shaving, "
         "and EV fleet smart charging."
     ),
-    version="0.7.0"
+    version="0.8.0"
 )
 
 API_KEY_NAME = "X-API-Key"
@@ -88,6 +90,48 @@ class OptimizationRequest(BaseModel):
     max_power_kw: float = Field(25.0, gt=0, description="Max charge/discharge rate per hour in kW")
     initial_soc_kwh: float = Field(20.0, ge=0, description="Starting battery charge in kWh")
     efficiency: float = Field(0.90, gt=0, le=1.0, description="Round-trip battery efficiency (0.0 to 1.0)")
+
+
+# Realistic sample day used by the public landing-page simulator. Visitors can
+# override any of these arrays with their own 24-hour profiles.
+DEMO_HOURLY_TARIFFS = [
+    1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.2, 1.5,
+    2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 1.5, 2.0,
+    3.0, 3.5, 3.0, 2.0, 1.5, 1.2, 1.0, 1.0,
+]
+DEMO_HOURLY_LOAD_KWH = [
+    10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 15.0, 25.0,
+    30.0, 30.0, 25.0, 20.0, 20.0, 20.0, 20.0, 25.0,
+    35.0, 40.0, 35.0, 25.0, 15.0, 12.0, 10.0, 10.0,
+]
+DEMO_HOURLY_SOLAR_KWH = [
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 5.0,
+    10.0, 15.0, 20.0, 25.0, 25.0, 20.0, 15.0, 10.0,
+    5.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+]
+
+
+class DemoOptimizationRequest(OptimizationRequest):
+    """Public demo payload: every field has a sensible sample default."""
+
+    hourly_tariffs: List[float] = Field(
+        default_factory=lambda: list(DEMO_HOURLY_TARIFFS),
+        min_length=24,
+        max_length=24,
+        description="24 hourly electricity rates (defaults to a sample day)",
+    )
+    hourly_load_kwh: List[float] = Field(
+        default_factory=lambda: list(DEMO_HOURLY_LOAD_KWH),
+        min_length=24,
+        max_length=24,
+        description="24 hourly building/grid demand in kWh (defaults to a sample day)",
+    )
+    hourly_solar_kwh: List[float] = Field(
+        default_factory=lambda: list(DEMO_HOURLY_SOLAR_KWH),
+        min_length=24,
+        max_length=24,
+        description="24 hourly solar generation in kWh (defaults to a sample day)",
+    )
 
 
 class EvVehicle(BaseModel):
@@ -180,7 +224,7 @@ def health_check():
     return {
         "status": "online",
         "engine": "24h-LP-Optimizer + EV-Fleet-LP",
-        "version": "0.7.0",
+        "version": "0.8.0",
     }
 
 @app.get("/config")
@@ -354,20 +398,14 @@ def submit_upi_upgrade(req: UpiUpgradeRequest):
         "plan": upgrade_request["plan"],
     }
 
-@app.post("/optimize/24h")
-def optimize_24h_schedule(
-    req: OptimizationRequest,
-    record: dict = Security(verify_api_key),
-    api_key: Optional[str] = Security(api_key_header),
-):
+def _solve_24h_schedule(req: OptimizationRequest) -> dict:
+    """Solve the 24-hour battery/solar LP and return summary + schedule.
+
+    Shared by the authenticated production endpoint and the public demo so both
+    always return identical physics and cost accounting.
+    """
     if req.initial_soc_kwh > req.battery_capacity_kwh:
         raise HTTPException(status_code=400, detail="Initial charge cannot exceed battery capacity.")
-
-    # Meter every valid database-backed key exactly once per optimization call.
-    # Use the raw header key instead of relying on the record shape returned by
-    # the backing store, so both Firestore and SQLite increment reliably.
-    if api_key and not is_legacy_key(api_key):
-        increment_usage(api_key)
 
     T = 24
     tariffs = np.array(req.hourly_tariffs)
@@ -451,6 +489,95 @@ def optimize_24h_schedule(
             "savings_percentage": savings_pct
         },
         "hourly_schedule": schedule
+    }
+
+
+@app.post("/optimize/24h")
+def optimize_24h_schedule(
+    req: OptimizationRequest,
+    record: dict = Security(verify_api_key),
+    api_key: Optional[str] = Security(api_key_header),
+):
+    result = _solve_24h_schedule(req)
+
+    # Meter every valid database-backed key exactly once per optimization call.
+    # Use the raw header key instead of relying on the record shape returned by
+    # the backing store, so both Firestore and SQLite increment reliably.
+    if api_key and not is_legacy_key(api_key):
+        increment_usage(api_key)
+
+    return result
+
+
+# --- Public landing-page demo ------------------------------------------------
+# The simulator is intentionally unauthenticated so visitors can test the LP in
+# one click, but each IP is capped to avoid turning the free demo into a free
+# production API.
+DEMO_RATE_LIMIT = 20
+DEMO_RATE_WINDOW_SECONDS = 3600
+_demo_rate_lock = threading.Lock()
+_demo_rate_requests: Dict[str, List[float]] = {}
+
+
+def _demo_client_ip(request: Request) -> str:
+    forwarded_for = request.headers.get("x-forwarded-for")
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip() or "unknown"
+    return request.client.host if request.client else "unknown"
+
+
+def _enforce_demo_rate_limit(client_ip: str) -> int:
+    """Record a demo request and return the remaining allowance for this IP."""
+    now = time.time()
+    with _demo_rate_lock:
+        timestamps = [
+            timestamp
+            for timestamp in _demo_rate_requests.get(client_ip, [])
+            if now - timestamp < DEMO_RATE_WINDOW_SECONDS
+        ]
+
+        if len(timestamps) >= DEMO_RATE_LIMIT:
+            retry_after = max(
+                1,
+                int(DEMO_RATE_WINDOW_SECONDS - (now - timestamps[0])) + 1,
+            )
+            _demo_rate_requests[client_ip] = timestamps
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Demo rate limit exceeded: 20 optimizations per hour per IP. "
+                    "Generate a free API key for 1,000 calls/month."
+                ),
+                headers={"Retry-After": str(retry_after)},
+            )
+
+        timestamps.append(now)
+        _demo_rate_requests[client_ip] = timestamps
+        return DEMO_RATE_LIMIT - len(timestamps)
+
+
+@app.post("/demo/optimize")
+def demo_optimize(
+    req: DemoOptimizationRequest,
+    request: Request,
+    response: Response,
+):
+    """Run the battery/solar LP on sample or custom arrays without an API key."""
+    remaining = _enforce_demo_rate_limit(_demo_client_ip(request))
+    result = _solve_24h_schedule(req)
+
+    response.headers["X-RateLimit-Limit"] = str(DEMO_RATE_LIMIT)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    response.headers["X-RateLimit-Window"] = str(DEMO_RATE_WINDOW_SECONDS)
+
+    return {
+        **result,
+        "demo": True,
+        "rate_limit": {
+            "limit": DEMO_RATE_LIMIT,
+            "remaining": remaining,
+            "window_seconds": DEMO_RATE_WINDOW_SECONDS,
+        },
     }
 
 

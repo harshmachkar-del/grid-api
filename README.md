@@ -11,7 +11,7 @@
 
 ### [🚀 Launch the Live Developer Portal](https://grid-api-3n0j.onrender.com) &nbsp;·&nbsp; [📘 Interactive Swagger Docs](https://grid-api-3n0j.onrender.com/docs)
 
-*Free tier: **1,000 optimization calls/month**. Pro: **50,000 calls/month for $29/mo**. No credit card to start — generate a free key with one request, then upgrade in the portal when you need more headroom.*
+*Free tier: **1,000 optimization calls/month**. Pro: **50,000 calls/month for $29/mo**. Need a white-label calculator, Home Assistant integration, or dedicated deployment? **Custom B2B integration: ₹15,000 / $200 one-time** (50% upfront via UPI). No credit card to start — generate a free key with one request, then upgrade in the portal when you need more headroom.*
 
 </div>
 
@@ -305,6 +305,26 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/ev-fleet' \
 
 ---
 
+## Try it live: public demo simulator
+
+The landing page includes an interactive **Live 24h Battery & Solar Savings Simulator** directly below the hero. Click **Run Live Optimization** to solve the same LP on a realistic sample day — no API key required. Visitors can also paste custom 24-hour tariff, load, and solar arrays.
+
+The simulator calls `POST /demo/optimize`, which is rate-limited to **20 requests per hour per IP**:
+
+```bash
+curl -X POST 'https://grid-api-3n0j.onrender.com/demo/optimize' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "hourly_tariffs": [1.0,1.0,1.0,1.0,1.0,1.0,1.2,1.5,2.0,2.5,2.5,2.0,1.5,1.5,1.5,2.0,3.0,3.5,3.0,2.0,1.5,1.2,1.0,1.0],
+    "hourly_load_kwh": [10,10,10,10,10,10,15,25,30,30,25,20,20,20,20,25,35,40,35,25,15,12,10,10],
+    "hourly_solar_kwh": [0,0,0,0,0,0,2,5,10,15,20,25,25,20,15,10,5,2,0,0,0,0,0,0]
+  }'
+```
+
+Every field is optional; an empty JSON body runs the built-in sample day. The response matches `POST /optimize/24h` (`summary` + `hourly_schedule`) and adds a `rate_limit` block plus `X-RateLimit-*` headers. When the IP cap is exceeded the endpoint returns `429` with a `Retry-After` header.
+
+---
+
 ## API reference
 
 | Method | Endpoint | Auth | Description |
@@ -313,6 +333,7 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/ev-fleet' \
 | `POST` | `/keys/generate` | — | Create a free key (1,000 calls/month) |
 | `GET` | `/keys/usage` | `X-API-Key` | Plan, usage count, quota, and remaining calls |
 | `GET` | `/config` | — | Public billing settings (`pro_checkout_url`, `upi_id`) |
+| `POST` | `/demo/optimize` | — | Public 24h battery/solar LP demo (20 requests/hour/IP) |
 | `POST` | `/billing/webhook` | `BILLING_WEBHOOK_SECRET` | Upgrade a key's plan and monthly quota (admin) |
 | `POST` | `/billing/razorpay-webhook` | `X-Razorpay-Signature` | Automated Razorpay Payment Link upgrade |
 | `POST` | `/billing/upi-request` | — | Submit a manual UPI UTR upgrade request |
@@ -327,6 +348,9 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/ev-fleet' \
 | :--- | ---: | ---: |
 | Free | $0/mo | 1,000 |
 | Pro | $29/mo | 50,000 |
+| Custom B2B Integration | ₹15,000 / $200 one-time | Custom scope |
+
+**Custom B2B Integration** covers a white-label solar/EV tariff calculator, Home Assistant integration, or dedicated API setup. Billing is **50% upfront via UPI** (₹7,500 / $100) with the balance due on delivery.
 
 ### `POST /billing/webhook`
 
