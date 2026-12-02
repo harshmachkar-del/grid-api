@@ -37,13 +37,14 @@
                 </div>
                 <div>
                     <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">GridAPI</span>
-                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.3.0</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.5.0</span>
                 </div>
             </div>
             <nav class="flex items-center space-x-6 text-sm">
                 <a href="#hero" class="text-gray-300 hover:text-emerald-400 transition">Overview</a>
                 <a href="#get-key" class="text-gray-300 hover:text-emerald-400 transition">API Keys</a>
                 <a href="#check-usage" class="text-gray-300 hover:text-emerald-400 transition">Usage</a>
+                <a href="#pricing" class="text-gray-300 hover:text-emerald-400 transition">Pricing</a>
                 <a href="#quickstart" class="text-gray-300 hover:text-emerald-400 transition">SDK Quickstart</a>
                 <a href="/docs" target="_blank" class="flex items-center space-x-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-semibold transition shadow-lg shadow-emerald-500/10">
                     <span>Interactive Docs</span>
@@ -149,7 +150,7 @@
                         </button>
                     </div>
                     <p class="text-xs text-dark-muted">
-                        Quota: <span id="key-quota-output" class="text-white font-mono">1000</span> calls/month | Email: <span id="key-email-output" class="text-white font-mono"></span>
+                        Plan: <span id="key-plan-output" class="text-emerald-400 font-mono uppercase">free</span> | Quota: <span id="key-quota-output" class="text-white font-mono">1000</span> calls/month | Email: <span id="key-email-output" class="text-white font-mono"></span>
                     </p>
                 </div>
             </section>
@@ -210,14 +211,81 @@
                         </div>
                     </div>
                     <p class="text-xs text-dark-muted text-center font-mono">
-                        Account: <span id="stat-email" class="text-white"></span>
+                        Account: <span id="stat-email" class="text-white"></span> &bull; Plan: <span id="stat-plan" class="text-emerald-400 uppercase">free</span>
                     </p>
                 </div>
             </section>
 
         </div>
 
-        <!-- 4. Python SDK Quickstart Snippet -->
+        <!-- 4. Pricing & Self-Serve Upgrade -->
+        <section id="pricing" class="rounded-3xl bg-dark-card border border-dark-border p-6 sm:p-10 shadow-xl space-y-8">
+            <div class="text-center max-w-2xl mx-auto space-y-3">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono uppercase tracking-wider">
+                    <span>Simple Pricing</span>
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Scale from prototype to production</h2>
+                <p class="text-sm text-dark-muted">
+                    Start free, then upgrade to Pro when your optimization volume grows. No long-term contracts, no surprise overage fees.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+                <!-- Free Plan -->
+                <div class="rounded-2xl bg-dark-bg border border-dark-border p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xl font-bold text-white">Free</h3>
+                            <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-gray-500/10 border border-gray-500/20 text-gray-300">Starter</span>
+                        </div>
+                        <div class="flex items-end space-x-1">
+                            <span class="text-4xl font-extrabold text-white font-mono">$0</span>
+                            <span class="text-sm text-dark-muted mb-1">/mo</span>
+                        </div>
+                        <p class="text-sm text-dark-muted">Everything you need to build and test your first battery optimization workflows.</p>
+                        <ul class="space-y-2 text-sm text-gray-300">
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-emerald-400"></i><span>1,000 optimization calls / month</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-emerald-400"></i><span>24-hour LP scheduling</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-emerald-400"></i><span>Solar &amp; battery modeling</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-emerald-400"></i><span>Community support</span></li>
+                        </ul>
+                    </div>
+                    <a href="#get-key" class="w-full py-3 rounded-xl bg-dark-border hover:bg-gray-800 text-white text-sm font-bold transition border border-gray-700 text-center">
+                        Start Free
+                    </a>
+                </div>
+
+                <!-- Pro Plan -->
+                <div class="relative rounded-2xl bg-gradient-to-b from-emerald-500/10 to-cyan-500/5 border border-emerald-500/40 p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-lg shadow-emerald-500/10">
+                    <div class="absolute -top-3 right-6">
+                        <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500 text-gray-950 font-bold">Most popular</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xl font-bold text-white">Pro</h3>
+                            <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">50&times; quota</span>
+                        </div>
+                        <div class="flex items-end space-x-1">
+                            <span class="text-4xl font-extrabold text-white font-mono">$29</span>
+                            <span class="text-sm text-dark-muted mb-1">/mo</span>
+                        </div>
+                        <p class="text-sm text-dark-muted">For production workloads that need headroom for fleets, VPPs, and microgrids.</p>
+                        <ul class="space-y-2 text-sm text-gray-300">
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-emerald-400"></i><span><strong class="text-white">50,000</strong> optimization calls / month</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-emerald-400"></i><span>Everything in Free</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-emerald-400"></i><span>Priority optimization capacity</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-emerald-400"></i><span>Email support</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="openUpgradeModal()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-sm font-bold transition shadow-lg shadow-emerald-500/20 flex items-center justify-center space-x-2">
+                        <span>Upgrade to Pro (50,000 calls/mo)</span>
+                        <i class="fa-solid fa-arrow-up-right-dots"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Python SDK Quickstart Snippet -->
         <section id="quickstart" class="rounded-2xl bg-dark-card border border-dark-border p-6 sm:p-8 space-y-6 shadow-xl">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="space-y-2">
@@ -292,6 +360,41 @@ except Exception as e:
 
     </main>
 
+    <!-- Upgrade to Pro Modal -->
+    <div id="upgrade-modal" class="hidden fixed inset-0 z-[100] items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md rounded-2xl bg-dark-card border border-dark-border p-6 sm:p-8 shadow-2xl space-y-5">
+            <div class="flex items-start justify-between gap-4">
+                <div class="space-y-1">
+                    <h3 class="text-xl font-bold text-white">Upgrade to Pro</h3>
+                    <p class="text-xs text-dark-muted">50,000 optimization calls per month for $29/mo.</p>
+                </div>
+                <button type="button" onclick="closeUpgradeModal()" class="text-dark-muted hover:text-white transition" aria-label="Close upgrade dialog">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="upgrade-form" class="space-y-4">
+                <div>
+                    <label for="upgrade-key-input" class="block text-xs font-mono uppercase tracking-wider text-dark-muted mb-2">API Key</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-dark-muted">
+                            <i class="fa-solid fa-key"></i>
+                        </span>
+                        <input type="text" id="upgrade-key-input" required placeholder="gk_live_..."
+                            class="w-full pl-11 pr-4 py-3 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition font-mono text-sm">
+                    </div>
+                    <p class="text-xs text-dark-muted mt-2">Paste the key you want to upgrade. The new quota applies immediately.</p>
+                </div>
+                <div id="upgrade-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></div>
+                <div id="upgrade-success" class="hidden text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2"></div>
+                <button type="submit" id="upgrade-submit-btn" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold transition shadow-lg shadow-emerald-500/10 flex items-center justify-center space-x-2">
+                    <span>Confirm Upgrade &mdash; $29/mo</span>
+                    <i class="fa-solid fa-credit-card"></i>
+                </button>
+                <p class="text-[11px] text-dark-muted text-center">Demo checkout. No card is charged in local development.</p>
+            </form>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="border-t border-dark-border bg-dark-card/30 mt-20 py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-dark-muted font-mono">
@@ -323,7 +426,8 @@ except Exception as e:
                 const data = await res.json();
                 if (res.ok) {
                     document.getElementById('generated-key-output').value = data.api_key;
-                    document.getElementById('key-quota-output').textContent = data.monthly_quota;
+                    document.getElementById('key-plan-output').textContent = data.plan || 'free';
+                    document.getElementById('key-quota-output').textContent = data.monthly_quota.toLocaleString();
                     document.getElementById('key-email-output').textContent = data.email;
                     document.getElementById('key-result-container').classList.remove('hidden');
                     
@@ -374,6 +478,7 @@ except Exception as e:
                     document.getElementById('stat-remaining').textContent = data.remaining_quota.toLocaleString();
                     document.getElementById('stat-quota').textContent = data.monthly_quota.toLocaleString();
                     document.getElementById('stat-email').textContent = data.email;
+                    document.getElementById('stat-plan').textContent = data.plan || 'free';
                     
                     const pct = Math.min(100, Math.max(0, (data.usage_count / data.monthly_quota) * 100)).toFixed(1);
                     document.getElementById('stat-percent').textContent = pct + '%';
@@ -389,6 +494,84 @@ except Exception as e:
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = `<span>Check Quota & Usage</span><i class="fa-solid fa-magnifying-glass-chart"></i>`;
+            }
+        });
+
+        // 3. Self-serve Pro upgrade
+        // In production, proxy billing upgrades through a trusted backend so this
+        // shared secret is never exposed to the browser. Local dev uses the default.
+        const BILLING_WEBHOOK_SECRET = 'dev_webhook_secret';
+
+        function openUpgradeModal() {
+            const modal = document.getElementById('upgrade-modal');
+            const keyInput = document.getElementById('upgrade-key-input');
+            if (!keyInput.value) {
+                keyInput.value = document.getElementById('usage-key-input').value.trim()
+                    || document.getElementById('generated-key-output').value.trim();
+            }
+            document.getElementById('upgrade-error').classList.add('hidden');
+            document.getElementById('upgrade-success').classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            keyInput.focus();
+        }
+
+        function closeUpgradeModal() {
+            const modal = document.getElementById('upgrade-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('upgrade-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'upgrade-modal') closeUpgradeModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeUpgradeModal();
+        });
+
+        document.getElementById('upgrade-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const apiKey = document.getElementById('upgrade-key-input').value.trim();
+            const btn = document.getElementById('upgrade-submit-btn');
+            const errorBox = document.getElementById('upgrade-error');
+            const successBox = document.getElementById('upgrade-success');
+            errorBox.classList.add('hidden');
+            successBox.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Upgrading...</span>`;
+
+            try {
+                const res = await fetch('/billing/webhook', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Billing-Webhook-Secret': BILLING_WEBHOOK_SECRET
+                    },
+                    body: JSON.stringify({ api_key: apiKey, plan: 'pro' })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    successBox.textContent = `Success! Your key is now on the ${data.plan} plan with ${data.monthly_quota.toLocaleString()} calls/month.`;
+                    successBox.classList.remove('hidden');
+                    document.getElementById('usage-key-input').value = apiKey;
+                    const usageResult = document.getElementById('usage-result-container');
+                    if (!usageResult.classList.contains('hidden')) {
+                        document.getElementById('stat-quota').textContent = data.monthly_quota.toLocaleString();
+                        document.getElementById('stat-plan').textContent = data.plan;
+                    }
+                    setTimeout(closeUpgradeModal, 1800);
+                } else {
+                    errorBox.textContent = data.detail || JSON.stringify(data);
+                    errorBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorBox.textContent = 'Network error while upgrading your key.';
+                errorBox.classList.remove('hidden');
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Confirm Upgrade &mdash; $29/mo</span><i class="fa-solid fa-credit-card"></i>`;
             }
         });
 

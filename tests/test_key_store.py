@@ -79,6 +79,7 @@ def test_sqlite_fallback():
 
     res = ks.create_api_key("sqlite_user@example.com", monthly_quota=300)
     assert res["email"] == "sqlite_user@example.com"
+    assert res["plan"] == "free"
     assert res["monthly_quota"] == 300
     assert res["usage_count"] == 0
 
@@ -93,3 +94,25 @@ def test_sqlite_fallback():
 
     usage = ks.get_usage(res["api_key"])
     assert usage["usage_count"] == 1
+
+
+def test_sqlite_upgrade_key_plan(monkeypatch):
+    monkeypatch.delenv("FIREBASE_CREDENTIALS_JSON", raising=False)
+
+    import db.key_store as ks
+    ks.init_db()
+
+    res = ks.create_api_key("sqlite_upgrade_user@example.com", plan="free")
+    assert res["plan"] == "free"
+    assert res["monthly_quota"] == 1000
+
+    upgraded = ks.upgrade_key_plan(res["api_key"], plan="pro")
+    assert upgraded is not None
+    assert upgraded["plan"] == "pro"
+    assert upgraded["monthly_quota"] == 50000
+
+    record = ks.get_key_record(res["api_key"])
+    assert record["plan"] == "pro"
+    assert record["monthly_quota"] == 50000
+
+    assert ks.upgrade_key_plan("gk_live_missing", plan="pro") is None

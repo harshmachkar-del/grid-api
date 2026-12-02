@@ -7,6 +7,12 @@ from typing import Dict, Any, Optional
 
 DB_PATH = os.getenv("SQLITE_DB_PATH", "keys.db")
 
+# Monthly call quotas for each self-serve plan tier.
+PLAN_QUOTAS = {
+    "free": 1000,
+    "pro": 50000,
+}
+
 _firestore_client = None
 
 def get_firestore_client():
@@ -49,15 +55,31 @@ def init_db():
                 email TEXT NOT NULL,
                 usage_count INTEGER DEFAULT 0,
                 monthly_quota INTEGER DEFAULT 1000,
+                plan TEXT DEFAULT 'free',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        # Migrate databases created before plan tiers existed.
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(api_keys)").fetchall()}
+        if "plan" not in columns:
+            conn.execute("ALTER TABLE api_keys ADD COLUMN plan TEXT DEFAULT 'free'")
         conn.commit()
         conn.close()
 
 init_db()
 
-def create_api_key(email: str, monthly_quota: int = 1000) -> Dict[str, Any]:
+def _resolve_plan_quota(plan: str, monthly_quota: Optional[int] = None) -> int:
+    if plan not in PLAN_QUOTAS:
+        raise ValueError(f"Unknown plan '{plan}'. Valid plans: {', '.join(PLAN_QUOTAS)}.")
+    return PLAN_QUOTAS[plan] if monthly_quota is None else monthly_quota
+
+
+def create_api_key(
+    email: str,
+    monthly_quota: Optional[int] = None,
+    plan: str = "free"
+) -> Dict[str, Any]:
+    monthly_quota = _resolve_plan_quota(plan, monthly_quota)
     api_key = f"gk_live_{secrets.token_hex(16)}"
     db = get_firestore_client()
     
@@ -66,6 +88,7 @@ def create_api_key(email: str, monthly_quota: int = 1000) -> Dict[str, Any]:
         doc_ref = db.collection("api_keys").document(api_key)
         doc_ref.set({
             "email": email,
+            "plan": plan,
             "monthly_quota": monthly_quota,
             "usage_count": 0,
             "created_at": created_at
@@ -73,6 +96,7 @@ def create_api_key(email: str, monthly_quota: int = 1000) -> Dict[str, Any]:
         return {
             "api_key": api_key,
             "email": email,
+            "plan": plan,
             "usage_count": 0,
             "monthly_quota": monthly_quota,
             "created_at": created_at
@@ -80,14 +104,15 @@ def create_api_key(email: str, monthly_quota: int = 1000) -> Dict[str, Any]:
     
     conn = get_db_connection()
     conn.execute(
-        "INSERT INTO api_keys (api_key, email, usage_count, monthly_quota) VALUES (?, ?, 0, ?)",
-        (api_key, email, monthly_quota)
+        "INSERT INTO api_keys (api_key, email, usage_count, monthly_quota, plan) VALUES (?, ?, 0, ?, ?)",
+        (api_key, email, monthly_quota, plan)
     )
     conn.commit()
     conn.close()
     return {
         "api_key": api_key,
         "email": email,
+        "plan": plan,
         "usage_count": 0,
         "monthly_quota": monthly_quota
     }
@@ -101,6 +126,7 @@ def get_key_record(api_key: str) -> Optional[Dict[str, Any]]:
             return None
         data = doc.to_dict()
         data["api_key"] = api_key
+        data.setdefault("plan", "free")
         return data
     
     conn = get_db_connection()
@@ -108,7 +134,9 @@ def get_key_record(api_key: str) -> Optional[Dict[str, Any]]:
     conn.close()
     if not row:
         return None
-    return dict(row)
+    record = dict(row)
+    record.setdefault("plan", "free")
+    return record
 
 def increment_usage(api_key: str) -> None:
     db = get_firestore_client()
@@ -130,3 +158,38 @@ def increment_usage(api_key: str) -> None:
 
 def get_usage(api_key: str) -> Optional[Dict[str, Any]]:
     return get_key_record(api_key)
+
+
+def upgrade_key_plan(api_key: str, plan: str = "pro") -> Optional[Dict[str, Any]]:
+    """Update an API key's plan and monthly quota in Firestore or SQLite.
+
+    Returns the updated record, or None when the key does not exist.
+    """
+    monthly_quota = _resolve_plan_quota(plan)
+
+    db = get_firestore_client()
+    if db is not None:
+        doc_ref = db.collection("api_keys").document(api_key)
+        snapshot = doc_ref.get()
+        if not snapshot.exists:
+            return None
+        doc_ref.update({"plan": plan, "monthly_quota": monthly_quota})
+        data = snapshot.to_dict()
+        data["api_key"] = api_key
+        data["plan"] = plan
+        data["monthly_quota"] = monthly_quota
+        return data
+
+    conn = get_db_connection()
+    row = conn.execute("SELECT * FROM api_keys WHERE api_key = ?", (api_key,)).fetchone()
+    if not row:
+        conn.close()
+        return None
+    conn.execute(
+        "UPDATE api_keys SET plan = ?, monthly_quota = ? WHERE api_key = ?",
+        (plan, monthly_quota, api_key)
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM api_keys WHERE api_key = ?", (api_key,)).fetchone()
+    conn.close()
+    return dict(updated) if updated else None

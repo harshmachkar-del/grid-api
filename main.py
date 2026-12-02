@@ -4,15 +4,22 @@ from fastapi.security import APIKeyHeader
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
+import hmac
 import os
 import numpy as np
 from scipy.optimize import linprog
-from db.key_store import create_api_key, get_key_record, increment_usage
+from db.key_store import (
+    PLAN_QUOTAS,
+    create_api_key,
+    get_key_record,
+    increment_usage,
+    upgrade_key_plan,
+)
 
 app = FastAPI(
     title="Grid & Battery Optimization API",
     description="24-hour linear programming engine for battery arbitrage and peak shaving.",
-    version="0.3.0"
+    version="0.5.0"
 )
 
 API_KEY_NAME = "X-API-Key"
@@ -53,6 +60,10 @@ def verify_api_key(api_key: Optional[str] = Security(api_key_header)):
 class KeyGenerationRequest(BaseModel):
     email: EmailStr
 
+class BillingWebhookRequest(BaseModel):
+    api_key: str = Field(..., min_length=1)
+    plan: str = Field("pro", description="Target plan: 'free' or 'pro'")
+
 class OptimizationRequest(BaseModel):
     hourly_tariffs: List[float] = Field(..., min_length=24, max_length=24, description="24 hourly electricity rates (e.g., INR/kWh or USD/kWh)")
     hourly_load_kwh: List[float] = Field(..., min_length=24, max_length=24, description="24 hourly building/grid demand in kWh")
@@ -69,7 +80,7 @@ class OptimizationRequest(BaseModel):
 
 @app.get("/health")
 def health_check():
-    return {"status": "online", "engine": "24h-LP-Optimizer", "version": "0.3.0"}
+    return {"status": "online", "engine": "24h-LP-Optimizer", "version": "0.5.0"}
 
 @app.get("/", response_class=HTMLResponse)
 def serve_developer_portal():
@@ -81,10 +92,11 @@ def serve_developer_portal():
 
 @app.post("/keys/generate")
 def generate_key(req: KeyGenerationRequest):
-    record = create_api_key(email=req.email, monthly_quota=1000)
+    record = create_api_key(email=req.email, plan="free")
     return {
         "api_key": record["api_key"],
         "email": record["email"],
+        "plan": record["plan"],
         "monthly_quota": record["monthly_quota"],
         "message": "API key generated successfully. Save this key as it will not be shown again."
     }
@@ -98,15 +110,60 @@ def get_usage(record: dict = Security(verify_api_key)):
     if db_record:
         return {
             "email": db_record["email"],
+            "plan": db_record.get("plan", "free"),
             "usage_count": db_record["usage_count"],
             "monthly_quota": db_record["monthly_quota"],
             "remaining_quota": db_record["monthly_quota"] - db_record["usage_count"]
         }
     return {
         "email": record["email"],
+        "plan": record.get("plan", "free"),
         "usage_count": record["usage_count"],
         "monthly_quota": record["monthly_quota"],
         "remaining_quota": record["monthly_quota"] - record["usage_count"]
+    }
+
+@app.post("/billing/webhook")
+def billing_webhook(
+    req: BillingWebhookRequest,
+    x_billing_webhook_secret: Optional[str] = Header(None, alias="X-Billing-Webhook-Secret"),
+    billing_webhook_secret: Optional[str] = Header(None, alias="BILLING_WEBHOOK_SECRET"),
+    legacy_billing_webhook_secret: Optional[str] = Header(None, alias="Billing-Webhook-Secret"),
+):
+    """Apply a plan upgrade after a billing provider confirms payment.
+
+    The endpoint is protected by a shared secret so only the billing system can
+    change quotas. Local development defaults to ``dev_webhook_secret``.
+    """
+    expected_secret = os.getenv("BILLING_WEBHOOK_SECRET", "dev_webhook_secret")
+    provided_secret = (
+        x_billing_webhook_secret
+        or billing_webhook_secret
+        or legacy_billing_webhook_secret
+    )
+    if not provided_secret or not hmac.compare_digest(
+        provided_secret.encode("utf-8"), expected_secret.encode("utf-8")
+    ):
+        raise HTTPException(status_code=401, detail="Invalid billing webhook secret.")
+
+    if req.plan not in PLAN_QUOTAS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported plan '{req.plan}'. Choose from: {', '.join(PLAN_QUOTAS)}."
+        )
+
+    updated = upgrade_key_plan(req.api_key, plan=req.plan)
+    if not updated:
+        raise HTTPException(status_code=404, detail="API key not found.")
+
+    return {
+        "status": "success",
+        "message": f"API key upgraded to the {updated['plan']} plan.",
+        "api_key": updated["api_key"],
+        "plan": updated["plan"],
+        "monthly_quota": updated["monthly_quota"],
+        "usage_count": updated.get("usage_count", 0),
+        "remaining_quota": updated["monthly_quota"] - updated.get("usage_count", 0),
     }
 
 @app.post("/optimize/24h")

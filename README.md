@@ -11,7 +11,7 @@
 
 ### [🚀 Launch the Live Developer Portal](https://grid-api-3n0j.onrender.com) &nbsp;·&nbsp; [📘 Interactive Swagger Docs](https://grid-api-3n0j.onrender.com/docs)
 
-*Free tier: **1,000 optimization calls/month**. No credit card — generate a key with one request.*
+*Free tier: **1,000 optimization calls/month**. Pro: **50,000 calls/month for $29/mo**. No credit card to start — generate a free key with one request, then upgrade in the portal when you need more headroom.*
 
 </div>
 
@@ -128,6 +128,7 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/keys/generate' \
 {
   "api_key": "gk_live_xxxxxxxxxxxxxxxxxxxxxxxx",
   "email": "user@example.com",
+  "plan": "free",
   "monthly_quota": 1000,
   "message": "API key generated successfully. Save this key as it will not be shown again."
 }
@@ -185,10 +186,31 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/24h' \
 | :--- | :--- | :--- | :--- |
 | `GET` | `/health` | — | Service status, engine, and version |
 | `POST` | `/keys/generate` | — | Create a free key (1,000 calls/month) |
-| `GET` | `/keys/usage` | `X-API-Key` | Usage count, quota, and remaining calls |
+| `GET` | `/keys/usage` | `X-API-Key` | Plan, usage count, quota, and remaining calls |
+| `POST` | `/billing/webhook` | `BILLING_WEBHOOK_SECRET` | Upgrade a key's plan and monthly quota |
 | `POST` | `/optimize/24h` | `X-API-Key` | Solve the 24-hour battery schedule |
 | `GET` | `/` | — | Live developer portal |
 | `GET` | `/docs` | — | Interactive Swagger UI |
+
+### Plan tiers
+
+| Plan | Price | Monthly calls |
+| :--- | ---: | ---: |
+| Free | $0/mo | 1,000 |
+| Pro | $29/mo | 50,000 |
+
+### `POST /billing/webhook`
+
+Protected by the `X-Billing-Webhook-Secret` header (or `BILLING_WEBHOOK_SECRET`). The secret defaults to `dev_webhook_secret` for local development.
+
+```bash
+curl -X POST 'http://localhost:8000/billing/webhook' \
+  -H 'Content-Type: application/json' \
+  -H 'X-Billing-Webhook-Secret: dev_webhook_secret' \
+  -d '{"api_key": "gk_live_YOUR_API_KEY", "plan": "pro"}'
+```
+
+The response confirms the new `plan` and `monthly_quota` (50,000 for Pro).
 
 ### `POST /optimize/24h` request body
 
