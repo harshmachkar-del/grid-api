@@ -1,9 +1,9 @@
-from fastapi import FastAPI, HTTPException, Header, Security, Request
+from fastapi import Body, FastAPI, HTTPException, Header, Security, Request
 from fastapi.responses import HTMLResponse
 from fastapi.security import APIKeyHeader
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field, EmailStr
-from typing import List, Optional
+from typing import Dict, List, Optional
 import hashlib
 import hmac
 import json
@@ -20,9 +20,12 @@ from db.key_store import (
 )
 
 app = FastAPI(
-    title="Grid & Battery Optimization API",
-    description="24-hour linear programming engine for battery arbitrage and peak shaving.",
-    version="0.6.0"
+    title="Grid, Battery & EV Fleet Optimization API",
+    description=(
+        "24-hour linear programming engines for battery arbitrage, peak shaving, "
+        "and EV fleet smart charging."
+    ),
+    version="0.7.0"
 )
 
 API_KEY_NAME = "X-API-Key"
@@ -86,9 +89,99 @@ class OptimizationRequest(BaseModel):
     initial_soc_kwh: float = Field(20.0, ge=0, description="Starting battery charge in kWh")
     efficiency: float = Field(0.90, gt=0, le=1.0, description="Round-trip battery efficiency (0.0 to 1.0)")
 
+
+class EvVehicle(BaseModel):
+    vehicle_id: str = Field(..., min_length=1, max_length=64, description="Unique vehicle or charger identifier")
+    energy_needed_kwh: float = Field(..., gt=0, description="Energy required before departure in kWh")
+    max_charge_rate_kw: float = Field(..., gt=0, description="Maximum charger power for this vehicle in kW")
+    arrival_hour: int = Field(..., ge=0, le=23, description="Hour the vehicle becomes available (0-23)")
+    departure_hour: int = Field(
+        ...,
+        ge=0,
+        le=24,
+        description=(
+            "Deadline hour (0-24). Charging is allowed from arrival up to, but not "
+            "including, departure. If departure <= arrival the window wraps midnight; "
+            "if arrival == departure the vehicle is available all 24 hours."
+        ),
+    )
+
+
+class EvFleetOptimizationRequest(BaseModel):
+    electricity_tariffs: List[float] = Field(
+        ...,
+        min_length=24,
+        max_length=24,
+        description="24 hourly electricity rates in $/kWh",
+    )
+    transformer_limit_kw: float = Field(
+        ...,
+        gt=0,
+        description="Maximum aggregate EV charging power per hour in kW",
+    )
+    base_building_load_kw: List[float] = Field(
+        default_factory=lambda: [0.0] * 24,
+        min_length=24,
+        max_length=24,
+        description="24 hourly building load already on the site in kW (defaults to zeros)",
+    )
+    vehicles: List[EvVehicle] = Field(
+        ...,
+        min_length=1,
+        max_length=100,
+        description="EV fleet with energy targets, charger limits, and availability windows",
+    )
+
+
+EV_FLEET_OPENAPI_EXAMPLE = {
+    "summary": "Two-EV fleet charging overnight around a 15 kW transformer",
+    "value": {
+        "electricity_tariffs": [
+            0.12, 0.10, 0.09, 0.08, 0.08, 0.09, 0.11, 0.15,
+            0.22, 0.28, 0.30, 0.24, 0.18, 0.16, 0.15, 0.17,
+            0.25, 0.34, 0.38, 0.32, 0.26, 0.20, 0.16, 0.13,
+        ],
+        "transformer_limit_kw": 15.0,
+        "base_building_load_kw": [
+            5, 5, 5, 5, 5, 5, 6, 8, 12, 14, 15, 13,
+            11, 10, 10, 11, 14, 16, 15, 12, 9, 8, 7, 6,
+        ],
+        "vehicles": [
+            {
+                "vehicle_id": "van-01",
+                "energy_needed_kwh": 30.0,
+                "max_charge_rate_kw": 7.0,
+                "arrival_hour": 0,
+                "departure_hour": 8,
+            },
+            {
+                "vehicle_id": "van-02",
+                "energy_needed_kwh": 24.0,
+                "max_charge_rate_kw": 6.0,
+                "arrival_hour": 17,
+                "departure_hour": 24,
+            },
+        ],
+    },
+}
+
+
+def _ev_available_hours(arrival_hour: int, departure_hour: int) -> List[int]:
+    """Return the charging hours inside a vehicle's availability window."""
+    if arrival_hour == departure_hour:
+        return list(range(24))
+    if arrival_hour < departure_hour:
+        return list(range(arrival_hour, departure_hour))
+    return list(range(arrival_hour, 24)) + list(range(0, departure_hour))
+
+
 @app.get("/health")
 def health_check():
-    return {"status": "online", "engine": "24h-LP-Optimizer", "version": "0.6.0"}
+    return {
+        "status": "online",
+        "engine": "24h-LP-Optimizer + EV-Fleet-LP",
+        "version": "0.7.0",
+    }
 
 @app.get("/config")
 def get_public_config():
@@ -358,6 +451,196 @@ def optimize_24h_schedule(
             "savings_percentage": savings_pct
         },
         "hourly_schedule": schedule
+    }
+
+
+def _build_immediate_charging_matrix(
+    vehicles: List[EvVehicle],
+    arrival_hours: List[List[int]],
+) -> np.ndarray:
+    """Build the unoptimized baseline: each EV charges at max rate on arrival.
+
+    The baseline intentionally ignores tariffs and the transformer limit. It
+    represents a fleet that simply plugs in and starts charging immediately.
+    """
+    baseline = np.zeros((len(vehicles), 24), dtype=float)
+    for v_index, vehicle in enumerate(vehicles):
+        remaining = vehicle.energy_needed_kwh
+        for hour in arrival_hours[v_index]:
+            if remaining <= 1e-9:
+                break
+            charge = min(vehicle.max_charge_rate_kw, remaining)
+            baseline[v_index, hour] = charge
+            remaining -= charge
+    return baseline
+
+
+@app.post("/optimize/ev-fleet")
+def optimize_ev_fleet(
+    req: EvFleetOptimizationRequest = Body(
+        ...,
+        openapi_examples={"two_vehicle_fleet": EV_FLEET_OPENAPI_EXAMPLE},
+    ),
+    record: dict = Security(verify_api_key),
+    api_key: Optional[str] = Security(api_key_header),
+):
+    """Minimize EV fleet charging cost over 24 hours with an LP.
+
+    The solver shifts each vehicle's required energy into the cheapest available
+    hours while respecting charger power, arrival/departure windows, and the
+    aggregate transformer limit. The baseline is immediate max-rate charging on
+    arrival, so ``net_savings`` shows the value of smart charging.
+    """
+    T = 24
+    tariffs = np.array(req.electricity_tariffs, dtype=float)
+    base_load = np.array(req.base_building_load_kw, dtype=float)
+
+    # Validate that every vehicle can physically receive its energy inside its
+    # availability window. This turns an impossible departure deadline into a
+    # clear 400 instead of an opaque solver failure.
+    available_hours: List[List[int]] = []
+    for vehicle in req.vehicles:
+        hours = _ev_available_hours(vehicle.arrival_hour, vehicle.departure_hour)
+        max_possible_kwh = vehicle.max_charge_rate_kw * len(hours)
+        if vehicle.energy_needed_kwh > max_possible_kwh + 1e-9:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Vehicle '{vehicle.vehicle_id}' cannot meet its energy target "
+                    f"within its availability window: needs {vehicle.energy_needed_kwh} kWh "
+                    f"but can charge at most {round(max_possible_kwh, 2)} kWh "
+                    f"({vehicle.max_charge_rate_kw} kW x {len(hours)} h)."
+                ),
+            )
+        available_hours.append(hours)
+
+    # Meter exactly once per successful authorization, matching /optimize/24h.
+    if api_key and not is_legacy_key(api_key):
+        increment_usage(api_key)
+
+    vehicle_count = len(req.vehicles)
+    variable_count = vehicle_count * T
+
+    # Decision variables: charge[v][t] in kW (== kWh for a one-hour slot).
+    cost = np.zeros(variable_count)
+    bounds: List[tuple] = []
+    for v_index, vehicle in enumerate(req.vehicles):
+        allowed = set(available_hours[v_index])
+        for t in range(T):
+            idx = v_index * T + t
+            cost[idx] = tariffs[t]
+            bounds.append(
+                (0.0, vehicle.max_charge_rate_kw if t in allowed else 0.0)
+            )
+
+    # Each vehicle must receive exactly its required energy.
+    A_eq = np.zeros((vehicle_count, variable_count))
+    for v_index in range(vehicle_count):
+        A_eq[v_index, v_index * T:(v_index + 1) * T] = 1.0
+    b_eq = np.array([v.energy_needed_kwh for v in req.vehicles], dtype=float)
+
+    # Aggregate EV charging may not exceed the transformer limit in any hour.
+    A_ub = np.zeros((T, variable_count))
+    for t in range(T):
+        for v_index in range(vehicle_count):
+            A_ub[t, v_index * T + t] = 1.0
+    b_ub = np.full(T, req.transformer_limit_kw, dtype=float)
+
+    res = linprog(
+        cost,
+        A_ub=A_ub,
+        b_ub=b_ub,
+        A_eq=A_eq,
+        b_eq=b_eq,
+        bounds=bounds,
+        method="highs",
+    )
+
+    if not res.success:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "EV fleet optimization is infeasible. Check the transformer limit, "
+                "vehicle energy targets, and arrival/departure windows."
+            ),
+        )
+
+    solution = res.x.reshape((vehicle_count, T))
+    rounded_solution = np.round(solution, 2)
+    optimized_ev_load = solution.sum(axis=0)
+
+    baseline_matrix = _build_immediate_charging_matrix(req.vehicles, available_hours)
+    baseline_ev_load = baseline_matrix.sum(axis=0)
+
+    baseline_cost = float(np.round(np.sum(tariffs * (base_load + baseline_ev_load)), 2))
+    optimized_cost = float(np.round(np.sum(tariffs * (base_load + optimized_ev_load)), 2))
+    net_savings = float(np.round(baseline_cost - optimized_cost, 2))
+    savings_pct = (
+        float(np.round((net_savings / baseline_cost) * 100, 2))
+        if baseline_cost > 0
+        else 0.0
+    )
+
+    vehicles_out = []
+    hourly_charging_schedules: Dict[str, List[float]] = {}
+    for v_index, vehicle in enumerate(req.vehicles):
+        hourly = [float(value) for value in rounded_solution[v_index]]
+        hourly_charging_schedules[vehicle.vehicle_id] = hourly
+        vehicles_out.append(
+            {
+                "vehicle_id": vehicle.vehicle_id,
+                "energy_needed_kwh": float(vehicle.energy_needed_kwh),
+                "energy_scheduled_kwh": float(np.round(solution[v_index].sum(), 2)),
+                "max_charge_rate_kw": float(vehicle.max_charge_rate_kw),
+                "arrival_hour": vehicle.arrival_hour,
+                "departure_hour": vehicle.departure_hour,
+                "hourly_charge_kw": hourly,
+                "hourly_charge_kwh": hourly,
+            }
+        )
+
+    hourly_schedule = []
+    for t in range(T):
+        per_vehicle = {
+            vehicle.vehicle_id: float(rounded_solution[v_index][t])
+            for v_index, vehicle in enumerate(req.vehicles)
+        }
+        hourly_schedule.append(
+            {
+                "hour": t,
+                "tariff": float(tariffs[t]),
+                "base_building_load_kw": float(base_load[t]),
+                "ev_charge_kw": float(np.round(optimized_ev_load[t], 2)),
+                "total_grid_load_kw": float(
+                    np.round(base_load[t] + optimized_ev_load[t], 2)
+                ),
+                "vehicle_charge_kw": per_vehicle,
+            }
+        )
+
+    summary = {
+        "baseline_cost": baseline_cost,
+        "optimized_cost": optimized_cost,
+        "net_savings": net_savings,
+        "savings_percentage": savings_pct,
+        "transformer_limit_kw": float(req.transformer_limit_kw),
+        "baseline_peak_ev_load_kw": float(np.round(baseline_ev_load.max(), 2)),
+        "peak_ev_load_kw": float(np.round(optimized_ev_load.max(), 2)),
+        "peak_grid_load_kw": float(
+            np.round((base_load + optimized_ev_load).max(), 2)
+        ),
+    }
+
+    return {
+        "summary": summary,
+        # Top-level cost fields keep the response convenient for simple clients.
+        "baseline_cost": baseline_cost,
+        "optimized_cost": optimized_cost,
+        "net_savings": net_savings,
+        "savings_percentage": savings_pct,
+        "vehicles": vehicles_out,
+        "hourly_charging_schedules": hourly_charging_schedules,
+        "hourly_schedule": hourly_schedule,
     }
 
 

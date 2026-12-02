@@ -10,7 +10,7 @@ class GridClientError(Exception):
 
 
 class GridClient:
-    """Python SDK Client for the Grid & Battery Optimization API."""
+    """Python SDK client for the Grid, Battery & EV Fleet Optimization API."""
 
     def __init__(self, base_url: str = "https://grid-api-3n0j.onrender.com", api_key: str = "dev-test-key", timeout: float = 10.0):
         self.base_url = base_url.rstrip("/")
@@ -78,3 +78,49 @@ class GridClient:
             status_code = getattr(e.response, "status_code", None)
             body = getattr(e.response, "text", None)
             raise GridClientError(f"Optimization request failed: {e}", status_code=status_code, response_body=body)
+
+    def optimize_ev_fleet(
+        self,
+        electricity_tariffs: List[float],
+        transformer_limit_kw: float,
+        vehicles: List[Dict[str, Any]],
+        base_building_load_kw: Optional[List[float]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Optimize smart charging for an EV fleet over 24 hours.
+
+        Parameters:
+        - electricity_tariffs: List of 24 hourly electricity rates in $/kWh.
+        - transformer_limit_kw: Maximum aggregate EV charging power per hour.
+        - vehicles: List of vehicle dictionaries. Each must contain:
+            vehicle_id, energy_needed_kwh, max_charge_rate_kw,
+            arrival_hour, and departure_hour.
+        - base_building_load_kw: Optional list of 24 hourly building loads in kW.
+          These loads are included in cost accounting but are not added to the
+          EV transformer limit.
+
+        Returns:
+        - Dictionary containing cost summary, per-vehicle hourly charging
+          schedules, and an hour-by-hour fleet schedule.
+        """
+        payload: Dict[str, Any] = {
+            "electricity_tariffs": electricity_tariffs,
+            "transformer_limit_kw": transformer_limit_kw,
+            "vehicles": vehicles,
+        }
+        if base_building_load_kw is not None:
+            payload["base_building_load_kw"] = base_building_load_kw
+
+        url = f"{self.base_url}/optimize/ev-fleet"
+        try:
+            response = self.session.post(url, json=payload, timeout=self.timeout)
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            status_code = getattr(e.response, "status_code", None)
+            body = getattr(e.response, "text", None)
+            raise GridClientError(
+                f"EV fleet optimization request failed: {e}",
+                status_code=status_code,
+                response_body=body,
+            )

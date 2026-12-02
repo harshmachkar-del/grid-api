@@ -10,8 +10,8 @@ def test_health_check():
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "online"
-    assert data["engine"] == "24h-LP-Optimizer"
-    assert data["version"] == "0.6.0"
+    assert "EV-Fleet-LP" in data["engine"]
+    assert data["version"] == "0.7.0"
 
 
 def test_root_serves_developer_portal():

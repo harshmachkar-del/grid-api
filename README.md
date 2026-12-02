@@ -1,8 +1,8 @@
 <div align="center">
 
-# ⚡ Grid & Battery Optimization API
+# ⚡ Grid, Battery & EV Fleet Optimization API
 
-**Battery arbitrage, solar self-consumption, and peak shaving — solved optimally in a single API call.**
+**Battery arbitrage, solar self-consumption, peak shaving, and EV fleet smart charging — solved optimally in a single API call.**
 
 [![Live API](https://img.shields.io/badge/Live_API-online-2ea44f?style=flat-square&logo=render&logoColor=white)](https://grid-api-3n0j.onrender.com)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
@@ -38,6 +38,15 @@ subject to  state-of-charge limits, max power, round-trip efficiency,
             and no battery export back to the grid
 ```
 
+The same engine now also answers a second question: **when should an entire EV fleet charge?** Send each vehicle's energy target, charger rating, and arrival/departure window plus your transformer limit. Grid API returns a cost-minimizing schedule that never exceeds site capacity and always meets every departure deadline:
+
+```text
+minimize    Σ tariff[t] × (base_building_load[t] + Σ EV_charge[vehicle][t])
+subject to  energy_needed[vehicle] delivered inside its arrival/departure window,
+            EV_charge[vehicle][t] ≤ max_charge_rate[vehicle],
+            Σ EV_charge[vehicle][t] ≤ transformer_limit_kw for every hour t
+```
+
 ---
 
 ## Before vs. after: a real day, solved by the live engine
@@ -66,6 +75,17 @@ A commercial site with a **100 kWh usable battery**, **25 kW** max charge/discha
 
 <sub>Illustrative run against `POST /optimize/24h` with 24 hourly tariffs of $1.00–$3.50/kWh, load of 10–40 kWh/h, and solar of 0–25 kWh/h. Real savings depend on your tariff structure, load shape, and battery. Annualized figure assumes a constant daily profile.</sub>
 
+### EV fleet smart charging: same day, no new hardware
+
+A depot with two vans on a **15 kW transformer** would normally plug in and charge the moment each vehicle arrives — often during the most expensive hours. `POST /optimize/ev-fleet` keeps both departure deadlines but moves energy into cheaper slots:
+
+| Vehicle | Arrival → departure | Energy needed | Baseline behaviour | Optimized behaviour |
+| :--- | :---: | ---: | :--- | :--- |
+| `van-01` | 00:00 → 08:00 | 30 kWh @ 7 kW | Charges immediately at 00:00 | Uses the cheapest available hours before 08:00 |
+| `van-02` | 17:00 → 24:00 | 24 kWh @ 6 kW | Starts charging at 17:00 peak | Waits for cheaper late-evening hours before 24:00 |
+
+The response includes `baseline_cost`, `optimized_cost`, `net_savings`, `savings_percentage`, a 24-hour charging array for every vehicle, and an hour-by-hour fleet schedule. The transformer limit is enforced for the **sum of all EVs** in every hour, so adding vehicles cannot silently overload the site.
+
 ---
 
 ## Why developers choose Grid API
@@ -74,8 +94,9 @@ A commercial site with a **100 kWh usable battery**, **25 kW** max charge/discha
 - **Physics-aware.** Capacity, max power, round-trip efficiency, state of charge, and initial SoC are enforced.
 - **Anti-export built in.** The battery can never discharge more than the building's net load.
 - **Solar-aware.** Solar is netted against load automatically, so self-consumption is maximized before grid draw.
+- **EV-fleet aware.** A second LP schedule charges every vehicle in the cheapest available hours while respecting transformer capacity and departure deadlines.
 - **Fast and deterministic.** One request returns a complete 24-hour schedule in milliseconds.
-- **Multi-tenant by design.** Self-serve API keys, per-key usage metering, and monthly quotas.
+- **Multi-tenant by design.** Self-serve API keys, per-key usage metering, and monthly quotas shared by both optimization endpoints.
 - **Runs anywhere.** Use the hosted API, or self-host with SQLite or Firestore.
 
 ---
@@ -110,6 +131,42 @@ print(result["summary"])
 ```
 
 The response also includes `hourly_schedule`: 24 rows with tariff, load, solar, charge, discharge, net grid draw, and battery state of charge.
+
+### 3. Smart-charge an EV fleet under a transformer limit
+
+```python
+from sdk.grid_client import GridClient
+
+client = GridClient(api_key="gk_live_...", base_url="https://grid-api-3n0j.onrender.com")
+
+fleet = client.optimize_ev_fleet(
+    electricity_tariffs=tariffs,          # same 24 hourly rates
+    transformer_limit_kw=15.0,
+    base_building_load_kw=loads,          # optional existing site load
+    vehicles=[
+        {
+            "vehicle_id": "van-01",
+            "energy_needed_kwh": 30.0,
+            "max_charge_rate_kw": 7.0,
+            "arrival_hour": 0,
+            "departure_hour": 8,
+        },
+        {
+            "vehicle_id": "van-02",
+            "energy_needed_kwh": 24.0,
+            "max_charge_rate_kw": 6.0,
+            "arrival_hour": 17,
+            "departure_hour": 24,
+        },
+    ],
+)
+print(fleet["summary"])
+# {'baseline_cost': ..., 'optimized_cost': ..., 'net_savings': ..., 'savings_percentage': ...}
+for vehicle in fleet["vehicles"]:
+    print(vehicle["vehicle_id"], vehicle["hourly_charge_kw"])
+```
+
+`vehicles` gives you a 24-value charging array per EV, while `hourly_schedule` gives the fleet-wide view: tariff, base building load, total EV charging, and total grid load for each hour. The transformer limit applies to the **aggregate EV charging** in each hour.
 
 ---
 
@@ -178,6 +235,74 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/24h' \
 
 <sub>The `hourly_schedule` above is truncated — the real response contains all 24 hours. The live API is hosted on Render's free tier, so the first request after an idle period may take ~30 seconds to wake the service.</sub>
 
+### Run an EV fleet smart-charging optimization
+
+```bash
+curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/ev-fleet' \
+  -H 'accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -H 'X-API-Key: gk_live_YOUR_API_KEY' \
+  -d '{
+    "electricity_tariffs": [0.12,0.10,0.09,0.08,0.08,0.09,0.11,0.15,0.22,0.28,0.30,0.24,0.18,0.16,0.15,0.17,0.25,0.34,0.38,0.32,0.26,0.20,0.16,0.13],
+    "transformer_limit_kw": 15.0,
+    "base_building_load_kw": [5,5,5,5,5,5,6,8,12,14,15,13,11,10,10,11,14,16,15,12,9,8,7,6],
+    "vehicles": [
+      {
+        "vehicle_id": "van-01",
+        "energy_needed_kwh": 30.0,
+        "max_charge_rate_kw": 7.0,
+        "arrival_hour": 0,
+        "departure_hour": 8
+      },
+      {
+        "vehicle_id": "van-02",
+        "energy_needed_kwh": 24.0,
+        "max_charge_rate_kw": 6.0,
+        "arrival_hour": 17,
+        "departure_hour": 24
+      }
+    ]
+  }'
+```
+
+```json
+{
+  "summary": {
+    "baseline_cost": 60.8,
+    "optimized_cost": 57.19,
+    "net_savings": 3.61,
+    "savings_percentage": 5.94,
+    "transformer_limit_kw": 15.0,
+    "baseline_peak_ev_load_kw": 7.0,
+    "peak_ev_load_kw": 7.0,
+    "peak_grid_load_kw": 16.0
+  },
+  "vehicles": [
+    {
+      "vehicle_id": "van-01",
+      "energy_needed_kwh": 30.0,
+      "energy_scheduled_kwh": 30.0,
+      "max_charge_rate_kw": 7.0,
+      "arrival_hour": 0,
+      "departure_hour": 8,
+      "hourly_charge_kw": [0.0, 2.0, 7.0, 7.0, 7.0, 7.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    }
+  ],
+  "hourly_schedule": [
+    {
+      "hour": 4,
+      "tariff": 0.08,
+      "base_building_load_kw": 5.0,
+      "ev_charge_kw": 7.0,
+      "total_grid_load_kw": 12.0,
+      "vehicle_charge_kw": {"van-01": 7.0, "van-02": 0.0}
+    }
+  ]
+}
+```
+
+<sub>The example response is truncated for readability; the real response contains all 24 hours, both vehicles, and the full `hourly_charging_schedules` map.</sub>
+
 ---
 
 ## API reference
@@ -192,6 +317,7 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/24h' \
 | `POST` | `/billing/razorpay-webhook` | `X-Razorpay-Signature` | Automated Razorpay Payment Link upgrade |
 | `POST` | `/billing/upi-request` | — | Submit a manual UPI UTR upgrade request |
 | `POST` | `/optimize/24h` | `X-API-Key` | Solve the 24-hour battery schedule |
+| `POST` | `/optimize/ev-fleet` | `X-API-Key` | Minimize EV fleet charging cost under a transformer limit |
 | `GET` | `/` | — | Live developer portal |
 | `GET` | `/docs` | — | Interactive Swagger UI |
 
@@ -267,6 +393,24 @@ Set `PRO_CHECKOUT_URL` for Razorpay Checkout and/or `PRO_UPI_ID` for the manual 
 | `initial_soc_kwh` | `float` | — | `20.0` | Starting state of charge in kWh |
 | `efficiency` | `float` | — | `0.90` | Round-trip efficiency (0 < η ≤ 1.0) |
 
+### `POST /optimize/ev-fleet` request body
+
+| Field | Type | Required | Default | Description |
+| :--- | :--- | :---: | :---: | :--- |
+| `electricity_tariffs` | `float[24]` | ✅ | — | Hourly electricity price in $/kWh |
+| `transformer_limit_kw` | `float` | ✅ | — | Max **aggregate EV charging power** in any hour |
+| `base_building_load_kw` | `float[24]` | — | `[0.0] × 24` | Existing site load included in cost accounting and output |
+| `vehicles` | `object[]` | ✅ | — | 1–100 EVs to schedule |
+| `vehicles[].vehicle_id` | `string` | ✅ | — | Unique vehicle or charger identifier |
+| `vehicles[].energy_needed_kwh` | `float` | ✅ | — | Energy that must be delivered before departure |
+| `vehicles[].max_charge_rate_kw` | `float` | ✅ | — | Maximum charger power for this vehicle |
+| `vehicles[].arrival_hour` | `int` | ✅ | — | Hour the vehicle becomes available (0–23) |
+| `vehicles[].departure_hour` | `int` | ✅ | — | Deadline hour (0–24). Charging stops before this hour; if it is ≤ arrival the window wraps midnight |
+
+**Response:** `summary` contains `baseline_cost` (immediate max-rate charging on arrival), `optimized_cost`, `net_savings`, `savings_percentage`, and peak-load diagnostics. `vehicles[]` contains a 24-value `hourly_charge_kw` array per EV, and `hourly_schedule[]` contains the fleet-wide hour-by-hour grid view. The same summary fields are also exposed at the top level for convenience.
+
+Both optimization endpoints share the same `X-API-Key` authentication, monthly quota check, and atomic usage increment.
+
 ### Error responses
 
 | Status | Meaning |
@@ -274,8 +418,8 @@ Set `PRO_CHECKOUT_URL` for Razorpay Checkout and/or `PRO_UPI_ID` for the manual 
 | `401` | Missing or invalid `X-API-Key` |
 | `422` | Validation error (arrays must contain exactly 24 values) |
 | `429` | Monthly quota exceeded |
-| `400` | Initial SoC exceeds battery capacity |
-| `500` | Solver failed to converge |
+| `400` | Invalid schedule: initial SoC exceeds capacity, an EV cannot meet its deadline, or the fleet is infeasible under the transformer limit |
+| `500` | Battery solver failed to converge |
 
 ---
 
@@ -307,14 +451,14 @@ pytest
 
 ```text
 grid-api/
-├── main.py              # FastAPI app, routes, and the 24h LP model
+├── main.py              # FastAPI app, 24h battery LP + EV fleet LP
 ├── db/
 │   └── key_store.py     # API keys, quotas, SQLite/Firestore backends
 ├── sdk/
 │   └── grid_client.py   # Official Python client (GridClient)
 ├── static/
 │   └── index.html       # Live developer portal
-├── tests/               # API and key-store tests
+├── tests/               # API, billing, key-store, and EV fleet tests
 └── requirements.txt
 ```
 
