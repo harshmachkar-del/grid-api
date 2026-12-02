@@ -1,130 +1,268 @@
-# Grid & Battery Optimization API
+<div align="center">
 
-A high-performance 24-hour linear programming engine built with **FastAPI**, **NumPy**, and **SciPy (HiGHS)** for battery energy storage arbitrage, solar self-consumption, and peak shaving.
+# ⚡ Grid & Battery Optimization API
+
+**Battery arbitrage, solar self-consumption, and peak shaving — solved optimally in a single API call.**
+
+[![Live API](https://img.shields.io/badge/Live_API-online-2ea44f?style=flat-square&logo=render&logoColor=white)](https://grid-api-3n0j.onrender.com)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
+
+### [🚀 Launch the Live Developer Portal](https://grid-api-3n0j.onrender.com) &nbsp;·&nbsp; [📘 Interactive Swagger Docs](https://grid-api-3n0j.onrender.com/docs)
+
+*Free tier: **1,000 optimization calls/month**. No credit card — generate a key with one request.*
+
+</div>
 
 ---
 
-## Project Overview
+## The problem: your battery is leaving money on the table
 
-The **Grid & Battery Optimization API** calculates optimal battery charge and discharge schedules over a 24-hour horizon. By leveraging linear programming, it minimizes electricity procurement costs based on dynamic hourly tariffs, building load profiles, and solar photovoltaic generation while strictly adhering to physical battery constraints (capacity limits, max power ratings, round-trip efficiency, and anti-export rules).
+Electricity prices are not flat. Utilities and wholesale markets charge **cheap off-peak rates at night** and **2–5× more during the evening peak**. At the same time, rooftop solar floods the grid with free energy at midday — often when you can't use it and export credits are at their lowest.
 
----
+A battery solves both problems, **but only if it charges and discharges at the right hours**. Simple timers and rule-of-thumb schedules routinely:
 
-## Setup Steps
+- Charge during expensive hours instead of cheap ones
+- Leave solar energy unabsorbed at midday
+- Discharge before the peak actually arrives
+- Violate real battery limits — capacity, power rating, round-trip efficiency, or export rules
 
-### 1. Clone & Navigate to Repository
-```bash
-git clone <repository-url>
-cd grid-api
-```
+**Grid API replaces guesswork with a true optimum.** Send 24 hours of tariffs, load, and solar generation. Get back the exact hour-by-hour charge/discharge schedule that minimizes your grid bill while respecting every physical constraint.
 
-### 2. Create and Activate Virtual Environment
-```bash
-python -m venv venv
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-```
+Under the hood it solves:
 
-### 3. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Run the API Server
-
-You can run the API locally using Uvicorn:
-```bash
-uvicorn main:app --reload --port 8000
-```
-Alternatively, you can use the **live production API** hosted at:
-- **API Base URL**: `https://grid-api-3n0j.onrender.com`
-- **Interactive API Docs (Swagger UI)**: `https://grid-api-3n0j.onrender.com/docs`
-
-### 5. Run Tests
-```bash
-pytest
+```text
+minimize    Σ tariff[t] × (net_load[t] + charge[t] − discharge[t])
+subject to  state-of-charge limits, max power, round-trip efficiency,
+            and no battery export back to the grid
 ```
 
 ---
 
-## API Usage Examples
+## Before vs. after: a real day, solved by the live engine
 
-### 0. Generate an API Key
+A commercial site with a **100 kWh usable battery**, **25 kW** max charge/discharge, **90%** round-trip efficiency, and a typical duck-curve solar profile:
+
+| Scenario | What's installed | Grid cost / day |
+| :--- | :--- | ---: |
+| No assets | Grid only | $949.90 |
+| Before optimization | Solar array, no battery | $668.00 |
+| **After Grid API** | **Same solar + battery, optimized** | **$451.75** |
+
+> ### 💰 The optimization dividend
+> **$216.25 saved per day** versus the exact same solar array without a battery — a **32.4% lower grid bill**.
+>
+> Against no assets at all, the optimized system saves **$498.15/day (52.4%)** — roughly **$78,900/year** on an unchanged daily profile.
+
+**Where the battery moves energy:**
+
+| Window | Tariff | Battery action |
+| :--- | ---: | :--- |
+| 00:00 – 05:00 | $1.00 – $1.20 | Charge from the grid at off-peak rates |
+| 08:00 – 10:00 | $2.00 – $2.50 | Discharge into the morning peak |
+| 12:00 – 13:00 | $1.50 | Absorb surplus solar instead of exporting it |
+| 16:00 – 19:00 | $2.00 – $3.50 | Discharge into the evening peak |
+
+<sub>Illustrative run against `POST /optimize/24h` with 24 hourly tariffs of $1.00–$3.50/kWh, load of 10–40 kWh/h, and solar of 0–25 kWh/h. Real savings depend on your tariff structure, load shape, and battery. Annualized figure assumes a constant daily profile.</sub>
+
+---
+
+## Why developers choose Grid API
+
+- **Globally optimal, not heuristic.** A linear program solved with SciPy's **HiGHS** engine — no hand-tuned rules.
+- **Physics-aware.** Capacity, max power, round-trip efficiency, state of charge, and initial SoC are enforced.
+- **Anti-export built in.** The battery can never discharge more than the building's net load.
+- **Solar-aware.** Solar is netted against load automatically, so self-consumption is maximized before grid draw.
+- **Fast and deterministic.** One request returns a complete 24-hour schedule in milliseconds.
+- **Multi-tenant by design.** Self-serve API keys, per-key usage metering, and monthly quotas.
+- **Runs anywhere.** Use the hosted API, or self-host with SQLite or Firestore.
+
+---
+
+## Quickstart
+
+### 1. Get a free API key
+
 ```bash
-curl -X 'POST' \
-  'https://grid-api-3n0j.onrender.com/keys/generate' \
+curl -s -X POST https://grid-api-3n0j.onrender.com/keys/generate \
+  -H "Content-Type: application/json" \
+  -d '{"email": "you@company.com"}'
+```
+
+Copy the `gk_live_...` value from the response.
+
+### 2. Run your first optimization in 10 lines
+
+> From the repo root (the SDK lives in `sdk/grid_client.py`). Install the one dependency with `pip install requests`.
+
+```python
+from sdk.grid_client import GridClient
+
+client = GridClient(api_key="gk_live_...", base_url="https://grid-api-3n0j.onrender.com")
+tariffs = [1,1,1,1,1,1,1.2,1.5,2,2.5,2.5,2,1.5,1.5,1.5,2,3,3.5,3,2,1.5,1.2,1,1]
+loads   = [10,10,10,10,10,10,15,25,30,30,25,20,20,20,20,25,35,40,35,25,15,12,10,10]
+solar   = [0,0,0,0,0,0,2,5,10,15,20,25,25,20,15,10,5,2,0,0,0,0,0,0]
+result = client.optimize_24h(tariffs, loads, solar, battery_capacity_kwh=100.0,
+                             max_power_kw=25.0, initial_soc_kwh=20.0, efficiency=0.90)
+print(result["summary"])
+# {'baseline_cost': 668.0, 'optimized_cost': 451.75, 'net_savings': 216.25, 'savings_percentage': 32.37}
+```
+
+The response also includes `hourly_schedule`: 24 rows with tariff, load, solar, charge, discharge, net grid draw, and battery state of charge.
+
+---
+
+## cURL examples
+
+### Generate an API key
+
+```bash
+curl -X POST 'https://grid-api-3n0j.onrender.com/keys/generate' \
   -H 'accept: application/json' \
   -H 'Content-Type: application/json' \
   -d '{"email": "user@example.com"}'
 ```
 
-### 1. Check Usage & Quota
-```bash
-curl -X 'GET' \
-  'https://grid-api-3n0j.onrender.com/keys/usage' \
-  -H 'accept: application/json' \
-  -H 'X-API-Key: gk_live_YOUR_API_KEY'
+```json
+{
+  "api_key": "gk_live_xxxxxxxxxxxxxxxxxxxxxxxx",
+  "email": "user@example.com",
+  "monthly_quota": 1000,
+  "message": "API key generated successfully. Save this key as it will not be shown again."
+}
 ```
 
-### 2. cURL Optimization Example
+### Run a 24-hour optimization
 
 ```bash
-curl -X 'POST' \
-  'https://grid-api-3n0j.onrender.com/optimize/24h' \
+curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/24h' \
   -H 'accept: application/json' \
   -H 'Content-Type: application/json' \
-  -H 'X-API-Key: dev-test-key' \
+  -H 'X-API-Key: gk_live_YOUR_API_KEY' \
   -d '{
-  "hourly_tariffs": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.2, 1.5, 2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 1.5, 2.0, 3.0, 3.5, 3.0, 2.0, 1.5, 1.2, 1.0, 1.0],
-  "hourly_load_kwh": [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 15.0, 25.0, 30.0, 30.0, 25.0, 20.0, 20.0, 20.0, 20.0, 25.0, 35.0, 40.0, 35.0, 25.0, 15.0, 12.0, 10.0, 10.0],
-  "hourly_solar_kwh": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 5.0, 10.0, 15.0, 20.0, 25.0, 25.0, 20.0, 15.0, 10.0, 5.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-  "battery_capacity_kwh": 100.0,
-  "max_power_kw": 25.0,
-  "initial_soc_kwh": 20.0,
-  "efficiency": 0.90
-}'
+    "hourly_tariffs":   [1.0,1.0,1.0,1.0,1.0,1.0,1.2,1.5,2.0,2.5,2.5,2.0,1.5,1.5,1.5,2.0,3.0,3.5,3.0,2.0,1.5,1.2,1.0,1.0],
+    "hourly_load_kwh":  [10,10,10,10,10,10,15,25,30,30,25,20,20,20,20,25,35,40,35,25,15,12,10,10],
+    "hourly_solar_kwh": [0,0,0,0,0,0,2,5,10,15,20,25,25,20,15,10,5,2,0,0,0,0,0,0],
+    "battery_capacity_kwh": 100.0,
+    "max_power_kw": 25.0,
+    "initial_soc_kwh": 20.0,
+    "efficiency": 0.90
+  }'
 ```
+
+```json
+{
+  "summary": {
+    "baseline_cost": 668.0,
+    "optimized_cost": 451.75,
+    "net_savings": 216.25,
+    "savings_percentage": 32.37
+  },
+  "hourly_schedule": [
+    {
+      "hour": 0,
+      "tariff": 1.0,
+      "load_kwh": 10.0,
+      "solar_kwh": 0.0,
+      "net_load_kwh": 10.0,
+      "charge_kwh": 9.33,
+      "discharge_kwh": 0.0,
+      "net_grid_kwh": 19.33,
+      "battery_soc_kwh": 28.85
+    }
+  ]
+}
+```
+
+<sub>The `hourly_schedule` above is truncated — the real response contains all 24 hours. The live API is hosted on Render's free tier, so the first request after an idle period may take ~30 seconds to wake the service.</sub>
 
 ---
 
-### 2. Python SDK Example
+## API reference
 
-Use the included `GridClient` SDK located in `sdk/grid_client.py`:
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | — | Service status, engine, and version |
+| `POST` | `/keys/generate` | — | Create a free key (1,000 calls/month) |
+| `GET` | `/keys/usage` | `X-API-Key` | Usage count, quota, and remaining calls |
+| `POST` | `/optimize/24h` | `X-API-Key` | Solve the 24-hour battery schedule |
+| `GET` | `/` | — | Live developer portal |
+| `GET` | `/docs` | — | Interactive Swagger UI |
 
-```python
-from sdk.grid_client import GridClient, GridClientError
+### `POST /optimize/24h` request body
 
-# Initialize the client with the live hosted API URL (or http://localhost:8000 for local development)
-client = GridClient(base_url="https://grid-api-3n0j.onrender.com", api_key="dev-test-key")
+| Field | Type | Required | Default | Description |
+| :--- | :--- | :---: | :---: | :--- |
+| `hourly_tariffs` | `float[24]` | ✅ | — | Hourly electricity price (e.g. $/kWh or ₹/kWh) |
+| `hourly_load_kwh` | `float[24]` | ✅ | — | Hourly building/grid demand in kWh |
+| `hourly_solar_kwh` | `float[24]` | — | `[0.0] × 24` | Hourly solar generation in kWh |
+| `battery_capacity_kwh` | `float` | — | `100.0` | Usable battery capacity in kWh |
+| `max_power_kw` | `float` | — | `25.0` | Max charge/discharge rate per hour |
+| `initial_soc_kwh` | `float` | — | `20.0` | Starting state of charge in kWh |
+| `efficiency` | `float` | — | `0.90` | Round-trip efficiency (0 < η ≤ 1.0) |
 
-# Check API health
-health = client.health_check()
-print("API Status:", health)
+### Error responses
 
-# Define 24-hour inputs
-tariffs = [1.0] * 24  # e.g. constant or varying rates
-loads = [15.0] * 24   # e.g. 15 kWh demand per hour
-solar = [5.0] * 24    # e.g. 5 kWh solar generation per hour
+| Status | Meaning |
+| :---: | :--- |
+| `401` | Missing or invalid `X-API-Key` |
+| `422` | Validation error (arrays must contain exactly 24 values) |
+| `429` | Monthly quota exceeded |
+| `400` | Initial SoC exceeds battery capacity |
+| `500` | Solver failed to converge |
 
-try:
-    result = client.optimize_24h(
-        hourly_tariffs=tariffs,
-        hourly_load_kwh=loads,
-        hourly_solar_kwh=solar,
-        battery_capacity_kwh=100.0,
-        max_power_kw=25.0,
-        initial_soc_kwh=20.0,
-        efficiency=0.90
-    )
-    
-    print("\n--- Optimization Summary ---")
-    summary = result["summary"]
-    print(f"Baseline Cost: ${summary['baseline_cost']:.2f}")
-    print(f"Optimized Cost: ${summary['optimized_cost']:.2f}")
-    print(f"Net Savings: ${summary['net_savings']:.2f} ({summary['savings_percentage']}%)")
+---
 
-except GridClientError as e:
-    print(f"Optimization failed [{e.status_code}]: {e}")
+## Run it locally
+
+```bash
+git clone https://github.com/harshmachkar-del/grid-api.git
+cd grid-api
+
+python -m venv venv
+source venv/bin/activate        # macOS / Linux
+venv\Scripts\activate           # Windows
+
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
 ```
+
+- Local API: `http://localhost:8000`
+- Local docs: `http://localhost:8000/docs`
+- Local development key: `dev-test-key`
+
+Run the test suite:
+
+```bash
+pytest
+```
+
+### Project layout
+
+```text
+grid-api/
+├── main.py              # FastAPI app, routes, and the 24h LP model
+├── db/
+│   └── key_store.py     # API keys, quotas, SQLite/Firestore backends
+├── sdk/
+│   └── grid_client.py   # Official Python client (GridClient)
+├── static/
+│   └── index.html       # Live developer portal
+├── tests/               # API and key-store tests
+└── requirements.txt
+```
+
+### Tech stack
+
+**FastAPI** · **Pydantic v2** · **NumPy** · **SciPy / HiGHS** · **Uvicorn** · **SQLite** · **Firebase Firestore**
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome. If you're changing the optimizer, please include a test that demonstrates the before/after behavior and run `pytest` before opening a PR.
+
+## License
+
+Released under the [MIT License](LICENSE).
