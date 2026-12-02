@@ -187,7 +187,10 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/24h' \
 | `GET` | `/health` | — | Service status, engine, and version |
 | `POST` | `/keys/generate` | — | Create a free key (1,000 calls/month) |
 | `GET` | `/keys/usage` | `X-API-Key` | Plan, usage count, quota, and remaining calls |
-| `POST` | `/billing/webhook` | `BILLING_WEBHOOK_SECRET` | Upgrade a key's plan and monthly quota |
+| `GET` | `/config` | — | Public billing settings (`pro_checkout_url`, `upi_id`) |
+| `POST` | `/billing/webhook` | `BILLING_WEBHOOK_SECRET` | Upgrade a key's plan and monthly quota (admin) |
+| `POST` | `/billing/razorpay-webhook` | `X-Razorpay-Signature` | Automated Razorpay Payment Link upgrade |
+| `POST` | `/billing/upi-request` | — | Submit a manual UPI UTR upgrade request |
 | `POST` | `/optimize/24h` | `X-API-Key` | Solve the 24-hour battery schedule |
 | `GET` | `/` | — | Live developer portal |
 | `GET` | `/docs` | — | Interactive Swagger UI |
@@ -210,7 +213,47 @@ curl -X POST 'http://localhost:8000/billing/webhook' \
   -d '{"api_key": "gk_live_YOUR_API_KEY", "plan": "pro"}'
 ```
 
-The response confirms the new `plan` and `monthly_quota` (50,000 for Pro).
+The response confirms the new `plan` and `monthly_quota` (50,000 for Pro). This is the admin endpoint used after manually verifying a UPI payment.
+
+### `POST /billing/razorpay-webhook`
+
+Razorpay signs the raw request body with `RAZORPAY_WEBHOOK_SECRET` (defaults to `dev_razorpay_secret` for local development) and sends the hex digest in `X-Razorpay-Signature`. The API key must be present in the payment notes:
+
+```json
+{
+  "payload": {
+    "payment": {
+      "entity": {
+        "notes": { "api_key": "gk_live_YOUR_API_KEY" }
+      }
+    }
+  }
+}
+```
+
+A valid signature upgrades the key to Pro automatically.
+
+### `POST /billing/upi-request`
+
+Manual fallback for UPI payments. The request is stored in the `upgrade_requests` Firestore collection (or SQLite table) with a `pending` status:
+
+```bash
+curl -X POST 'http://localhost:8000/billing/upi-request' \
+  -H 'Content-Type: application/json' \
+  -d '{"api_key": "gk_live_YOUR_API_KEY", "utr": "123456789012", "email": "you@example.com"}'
+```
+
+The admin verifies the 12-digit UTR and then calls `POST /billing/webhook` to activate Pro.
+
+### `GET /config`
+
+Returns the public checkout settings used by the developer portal:
+
+```json
+{ "pro_checkout_url": "https://rzp.io/l/...", "upi_id": "gridapi@upi" }
+```
+
+Set `PRO_CHECKOUT_URL` for Razorpay Checkout and/or `PRO_UPI_ID` for the manual UPI fallback. Pro is **₹2,499 / $29 per month**.
 
 ### `POST /optimize/24h` request body
 

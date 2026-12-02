@@ -37,7 +37,7 @@
                 </div>
                 <div>
                     <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">GridAPI</span>
-                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.5.0</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.6.0</span>
                 </div>
             </div>
             <nav class="flex items-center space-x-6 text-sm">
@@ -362,36 +362,104 @@ except Exception as e:
 
     <!-- Upgrade to Pro Modal -->
     <div id="upgrade-modal" class="hidden fixed inset-0 z-[100] items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="w-full max-w-md rounded-2xl bg-dark-card border border-dark-border p-6 sm:p-8 shadow-2xl space-y-5">
+        <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-dark-card border border-dark-border p-6 sm:p-8 shadow-2xl space-y-5">
             <div class="flex items-start justify-between gap-4">
                 <div class="space-y-1">
                     <h3 class="text-xl font-bold text-white">Upgrade to Pro</h3>
-                    <p class="text-xs text-dark-muted">50,000 optimization calls per month for $29/mo.</p>
+                    <p class="text-xs text-dark-muted">50,000 optimization calls per month for <strong class="text-white">₹2,499 / $29/mo</strong>.</p>
                 </div>
                 <button type="button" onclick="closeUpgradeModal()" class="text-dark-muted hover:text-white transition" aria-label="Close upgrade dialog">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <form id="upgrade-form" class="space-y-4">
-                <div>
-                    <label for="upgrade-key-input" class="block text-xs font-mono uppercase tracking-wider text-dark-muted mb-2">API Key</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-dark-muted">
-                            <i class="fa-solid fa-key"></i>
-                        </span>
-                        <input type="text" id="upgrade-key-input" required placeholder="gk_live_..."
-                            class="w-full pl-11 pr-4 py-3 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition font-mono text-sm">
-                    </div>
-                    <p class="text-xs text-dark-muted mt-2">Paste the key you want to upgrade. The new quota applies immediately.</p>
+
+            <div id="billing-config-loading" class="text-xs text-dark-muted flex items-center space-x-2">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                <span>Loading payment options...</span>
+            </div>
+
+            <!-- Razorpay Checkout (automated webhook upgrade) -->
+            <div id="razorpay-section" class="hidden space-y-3 pt-2 border-t border-dark-border">
+                <div class="flex items-center space-x-2 text-xs font-mono uppercase tracking-wider text-emerald-400">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Instant automated upgrade</span>
                 </div>
-                <div id="upgrade-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></div>
-                <div id="upgrade-success" class="hidden text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2"></div>
-                <button type="submit" id="upgrade-submit-btn" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold transition shadow-lg shadow-emerald-500/10 flex items-center justify-center space-x-2">
-                    <span>Confirm Upgrade &mdash; $29/mo</span>
-                    <i class="fa-solid fa-credit-card"></i>
-                </button>
-                <p class="text-[11px] text-dark-muted text-center">Demo checkout. No card is charged in local development.</p>
-            </form>
+                <a id="razorpay-checkout-btn" href="#" target="_blank" rel="noopener"
+                    class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold transition shadow-lg shadow-emerald-500/10 flex items-center justify-center space-x-2">
+                    <span>Pay via Razorpay Checkout</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+                <p class="text-[11px] text-dark-muted text-center">
+                    Your key upgrades automatically as soon as Razorpay confirms the payment webhook.
+                </p>
+            </div>
+
+            <!-- Manual UPI fallback -->
+            <div id="upi-section" class="hidden space-y-4 pt-2 border-t border-dark-border">
+                <div class="rounded-xl bg-dark-bg border border-dark-border p-4 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-cyan-400">
+                        <span>Pay via UPI</span>
+                        <span class="text-dark-muted">Manual verification</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span id="upi-id-value" class="font-mono text-sm text-white break-all">-</span>
+                        <button type="button" onclick="copyUpiId()" class="shrink-0 px-3 py-1.5 rounded-lg bg-dark-border hover:bg-gray-800 text-white text-xs font-bold transition border border-gray-700 flex items-center space-x-1.5">
+                            <i class="fa-solid fa-copy"></i>
+                            <span id="copy-upi-text">Copy</span>
+                        </button>
+                    </div>
+                    <p class="text-xs text-dark-muted">
+                        Amount: <strong class="text-white">₹2,499 / $29</strong> per month. Pay, then submit your 12-digit UPI UTR below.
+                    </p>
+                </div>
+
+                <form id="upi-form" class="space-y-4">
+                    <div>
+                        <label for="upi-email-input" class="block text-xs font-mono uppercase tracking-wider text-dark-muted mb-2">Email for receipt</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-dark-muted">
+                                <i class="fa-solid fa-envelope"></i>
+                            </span>
+                            <input type="email" id="upi-email-input" required placeholder="developer@company.com"
+                                class="w-full pl-11 pr-4 py-3 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition font-mono text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="upi-key-input" class="block text-xs font-mono uppercase tracking-wider text-dark-muted mb-2">API Key to upgrade</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-dark-muted">
+                                <i class="fa-solid fa-key"></i>
+                            </span>
+                            <input type="text" id="upi-key-input" required placeholder="gk_live_..."
+                                class="w-full pl-11 pr-4 py-3 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition font-mono text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="upi-utr-input" class="block text-xs font-mono uppercase tracking-wider text-dark-muted mb-2">12-digit UPI UTR / Transaction ID</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-dark-muted">
+                                <i class="fa-solid fa-receipt"></i>
+                            </span>
+                            <input type="text" id="upi-utr-input" required pattern="[0-9]{12}" maxlength="12" inputmode="numeric"
+                                placeholder="123456789012"
+                                class="w-full pl-11 pr-4 py-3 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition font-mono text-sm">
+                        </div>
+                    </div>
+                    <div id="upi-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></div>
+                    <div id="upi-success" class="hidden text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2"></div>
+                    <button type="submit" id="upi-submit-btn" class="w-full py-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-gray-950 font-bold transition shadow-lg shadow-cyan-500/10 flex items-center justify-center space-x-2">
+                        <span>Submit UPI UTR for Verification</span>
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                    <p class="text-[11px] text-dark-muted text-center">
+                        We verify the UTR against the UPI statement and upgrade your key within one business day.
+                    </p>
+                </form>
+            </div>
+
+            <div id="billing-unavailable" class="hidden text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+                No payment method is configured. Set <code class="font-mono">PRO_CHECKOUT_URL</code> or <code class="font-mono">PRO_UPI_ID</code> to enable upgrades.
+            </div>
         </div>
     </div>
 
@@ -497,29 +565,87 @@ except Exception as e:
             }
         });
 
-        // 3. Self-serve Pro upgrade
-        // In production, proxy billing upgrades through a trusted backend so this
-        // shared secret is never exposed to the browser. Local dev uses the default.
-        const BILLING_WEBHOOK_SECRET = 'dev_webhook_secret';
+        // 3. Hybrid Pro upgrade: Razorpay checkout + manual UPI fallback
+        let billingConfig = null;
 
-        function openUpgradeModal() {
-            const modal = document.getElementById('upgrade-modal');
-            const keyInput = document.getElementById('upgrade-key-input');
-            if (!keyInput.value) {
-                keyInput.value = document.getElementById('usage-key-input').value.trim()
-                    || document.getElementById('generated-key-output').value.trim();
+        async function loadBillingConfig() {
+            if (billingConfig) return billingConfig;
+            try {
+                const res = await fetch('/config');
+                if (!res.ok) throw new Error('Failed to load billing configuration.');
+                billingConfig = await res.json();
+            } catch (err) {
+                console.error(err);
+                billingConfig = { pro_checkout_url: '', upi_id: '' };
             }
-            document.getElementById('upgrade-error').classList.add('hidden');
-            document.getElementById('upgrade-success').classList.add('hidden');
+            return billingConfig;
+        }
+
+        function showBillingOptions(config) {
+            const checkoutUrl = (config.pro_checkout_url || '').trim();
+            const upiId = (config.upi_id || '').trim();
+            const razorpaySection = document.getElementById('razorpay-section');
+            const upiSection = document.getElementById('upi-section');
+            const unavailable = document.getElementById('billing-unavailable');
+
+            razorpaySection.classList.add('hidden');
+            upiSection.classList.add('hidden');
+            unavailable.classList.add('hidden');
+
+            if (checkoutUrl) {
+                document.getElementById('razorpay-checkout-btn').href = checkoutUrl;
+                razorpaySection.classList.remove('hidden');
+            }
+
+            if (upiId) {
+                document.getElementById('upi-id-value').textContent = upiId;
+                upiSection.classList.remove('hidden');
+            } else if (!checkoutUrl) {
+                unavailable.classList.remove('hidden');
+            }
+        }
+
+        async function openUpgradeModal() {
+            const modal = document.getElementById('upgrade-modal');
+            const keyInput = document.getElementById('upi-key-input');
+            const emailInput = document.getElementById('upi-email-input');
+            const sourceKey = document.getElementById('usage-key-input').value.trim()
+                || document.getElementById('generated-key-output').value.trim();
+            if (!keyInput.value) keyInput.value = sourceKey;
+            if (!emailInput.value) {
+                emailInput.value = document.getElementById('key-email-output').textContent.trim();
+            }
+            document.getElementById('upi-error').classList.add('hidden');
+            document.getElementById('upi-success').classList.add('hidden');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            keyInput.focus();
+
+            const loading = document.getElementById('billing-config-loading');
+            loading.classList.remove('hidden');
+            const config = await loadBillingConfig();
+            loading.classList.add('hidden');
+            showBillingOptions(config);
+
+            if (!document.getElementById('upi-section').classList.contains('hidden')) {
+                keyInput.focus();
+            }
         }
 
         function closeUpgradeModal() {
             const modal = document.getElementById('upgrade-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+        }
+
+        function copyUpiId() {
+            const upiId = document.getElementById('upi-id-value').textContent.trim();
+            if (!upiId || upiId === '-') return;
+            navigator.clipboard.writeText(upiId);
+            const label = document.getElementById('copy-upi-text');
+            label.textContent = 'Copied!';
+            setTimeout(() => {
+                label.textContent = 'Copy';
+            }, 2000);
         }
 
         document.getElementById('upgrade-modal').addEventListener('click', (e) => {
@@ -530,48 +656,52 @@ except Exception as e:
             if (e.key === 'Escape') closeUpgradeModal();
         });
 
-        document.getElementById('upgrade-form').addEventListener('submit', async (e) => {
+        document.getElementById('upi-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const apiKey = document.getElementById('upgrade-key-input').value.trim();
-            const btn = document.getElementById('upgrade-submit-btn');
-            const errorBox = document.getElementById('upgrade-error');
-            const successBox = document.getElementById('upgrade-success');
+            const apiKey = document.getElementById('upi-key-input').value.trim();
+            const utr = document.getElementById('upi-utr-input').value.trim();
+            const email = document.getElementById('upi-email-input').value.trim();
+            const btn = document.getElementById('upi-submit-btn');
+            const errorBox = document.getElementById('upi-error');
+            const successBox = document.getElementById('upi-success');
             errorBox.classList.add('hidden');
             successBox.classList.add('hidden');
+
+            if (!/^\d{12}$/.test(utr)) {
+                errorBox.textContent = 'Enter the 12-digit UPI UTR / transaction ID from your payment receipt.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
             btn.disabled = true;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Upgrading...</span>`;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Submitting...</span>`;
 
             try {
-                const res = await fetch('/billing/webhook', {
+                const res = await fetch('/billing/upi-request', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Billing-Webhook-Secret': BILLING_WEBHOOK_SECRET
-                    },
-                    body: JSON.stringify({ api_key: apiKey, plan: 'pro' })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ api_key: apiKey, utr, email })
                 });
-                const data = await res.json();
+                let data = {};
+                try { data = await res.json(); } catch (_) {}
                 if (res.ok) {
-                    successBox.textContent = `Success! Your key is now on the ${data.plan} plan with ${data.monthly_quota.toLocaleString()} calls/month.`;
+                    successBox.textContent = `Request ${data.request_id || ''} received. We will verify UTR ${utr} and upgrade your key within one business day.`;
                     successBox.classList.remove('hidden');
                     document.getElementById('usage-key-input').value = apiKey;
-                    const usageResult = document.getElementById('usage-result-container');
-                    if (!usageResult.classList.contains('hidden')) {
-                        document.getElementById('stat-quota').textContent = data.monthly_quota.toLocaleString();
-                        document.getElementById('stat-plan').textContent = data.plan;
-                    }
-                    setTimeout(closeUpgradeModal, 1800);
                 } else {
-                    errorBox.textContent = data.detail || JSON.stringify(data);
+                    const detail = data.detail;
+                    errorBox.textContent = Array.isArray(detail)
+                        ? detail.map((item) => item.msg).join('; ')
+                        : (detail || 'Unable to submit the UPI upgrade request.');
                     errorBox.classList.remove('hidden');
                 }
             } catch (err) {
-                errorBox.textContent = 'Network error while upgrading your key.';
+                errorBox.textContent = 'Network error while submitting your UPI request.';
                 errorBox.classList.remove('hidden');
                 console.error(err);
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<span>Confirm Upgrade &mdash; $29/mo</span><i class="fa-solid fa-credit-card"></i>`;
+                btn.innerHTML = `<span>Submit UPI UTR for Verification</span><i class="fa-solid fa-paper-plane"></i>`;
             }
         });
 

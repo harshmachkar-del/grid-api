@@ -1,16 +1,19 @@
-from fastapi import FastAPI, HTTPException, Header, Security
+from fastapi import FastAPI, HTTPException, Header, Security, Request
 from fastapi.responses import HTMLResponse
 from fastapi.security import APIKeyHeader
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
+import hashlib
 import hmac
+import json
 import os
 import numpy as np
 from scipy.optimize import linprog
 from db.key_store import (
     PLAN_QUOTAS,
     create_api_key,
+    create_upgrade_request,
     get_key_record,
     increment_usage,
     upgrade_key_plan,
@@ -19,7 +22,7 @@ from db.key_store import (
 app = FastAPI(
     title="Grid & Battery Optimization API",
     description="24-hour linear programming engine for battery arbitrage and peak shaving.",
-    version="0.5.0"
+    version="0.6.0"
 )
 
 API_KEY_NAME = "X-API-Key"
@@ -64,6 +67,11 @@ class BillingWebhookRequest(BaseModel):
     api_key: str = Field(..., min_length=1)
     plan: str = Field("pro", description="Target plan: 'free' or 'pro'")
 
+class UpiUpgradeRequest(BaseModel):
+    api_key: str = Field(..., min_length=1)
+    utr: str = Field(..., pattern=r"^\d{12}$", description="12-digit UPI UTR transaction ID")
+    email: EmailStr
+
 class OptimizationRequest(BaseModel):
     hourly_tariffs: List[float] = Field(..., min_length=24, max_length=24, description="24 hourly electricity rates (e.g., INR/kWh or USD/kWh)")
     hourly_load_kwh: List[float] = Field(..., min_length=24, max_length=24, description="24 hourly building/grid demand in kWh")
@@ -80,7 +88,15 @@ class OptimizationRequest(BaseModel):
 
 @app.get("/health")
 def health_check():
-    return {"status": "online", "engine": "24h-LP-Optimizer", "version": "0.5.0"}
+    return {"status": "online", "engine": "24h-LP-Optimizer", "version": "0.6.0"}
+
+@app.get("/config")
+def get_public_config():
+    """Expose public billing settings for the developer portal."""
+    return {
+        "pro_checkout_url": os.getenv("PRO_CHECKOUT_URL", ""),
+        "upi_id": os.getenv("PRO_UPI_ID", ""),
+    }
 
 @app.get("/", response_class=HTMLResponse)
 def serve_developer_portal():
@@ -164,6 +180,85 @@ def billing_webhook(
         "monthly_quota": updated["monthly_quota"],
         "usage_count": updated.get("usage_count", 0),
         "remaining_quota": updated["monthly_quota"] - updated.get("usage_count", 0),
+    }
+
+@app.post("/billing/razorpay-webhook")
+async def razorpay_webhook(
+    request: Request,
+    x_razorpay_signature: Optional[str] = Header(None, alias="X-Razorpay-Signature"),
+):
+    """Upgrade a key after Razorpay confirms a Payment Link payment.
+
+    Razorpay signs the raw request body with the webhook secret. The API key is
+    carried in the payment entity's ``notes`` field by the Payment Link.
+    """
+    secret = os.getenv("RAZORPAY_WEBHOOK_SECRET", "dev_razorpay_secret")
+    if not x_razorpay_signature:
+        raise HTTPException(status_code=401, detail="Missing Razorpay signature.")
+
+    body = await request.body()
+    expected_signature = hmac.new(
+        secret.encode("utf-8"), body, hashlib.sha256
+    ).hexdigest()
+    if not hmac.compare_digest(
+        x_razorpay_signature.encode("utf-8"), expected_signature.encode("utf-8")
+    ):
+        raise HTTPException(status_code=401, detail="Invalid Razorpay signature.")
+
+    try:
+        payload = json.loads(body)
+        api_key = payload["payload"]["payment"]["entity"]["notes"]["api_key"]
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(status_code=400, detail="Invalid Razorpay webhook payload.")
+
+    if not isinstance(api_key, str) or not api_key:
+        raise HTTPException(status_code=400, detail="Missing api_key in Razorpay payment notes.")
+
+    updated = upgrade_key_plan(api_key, plan="pro")
+    if not updated:
+        raise HTTPException(status_code=404, detail="API key not found.")
+
+    return {
+        "status": "success",
+        "message": "Razorpay payment verified and API key upgraded to the pro plan.",
+        "api_key": updated["api_key"],
+        "plan": updated["plan"],
+        "monthly_quota": updated["monthly_quota"],
+        "usage_count": updated.get("usage_count", 0),
+        "remaining_quota": updated["monthly_quota"] - updated.get("usage_count", 0),
+    }
+
+@app.post("/billing/upi-request")
+def submit_upi_upgrade(req: UpiUpgradeRequest):
+    """Record a manual UPI payment for admin verification.
+
+    The admin verifies the UTR against the bank/UPI statement and then calls
+    ``POST /billing/webhook`` to apply the Pro plan.
+    """
+    record = get_key_record(req.api_key)
+    if not record:
+        raise HTTPException(status_code=404, detail="API key not found.")
+
+    if record.get("plan") == "pro":
+        raise HTTPException(status_code=400, detail="API key is already on the pro plan.")
+
+    upgrade_request = create_upgrade_request(
+        api_key=req.api_key,
+        utr=req.utr,
+        email=req.email,
+    )
+
+    return {
+        "status": "pending",
+        "message": (
+            "UPI upgrade request received. We will verify the UTR and activate "
+            "the Pro plan within one business day."
+        ),
+        "request_id": upgrade_request["request_id"],
+        "api_key": upgrade_request["api_key"],
+        "utr": upgrade_request["utr"],
+        "email": upgrade_request["email"],
+        "plan": upgrade_request["plan"],
     }
 
 @app.post("/optimize/24h")

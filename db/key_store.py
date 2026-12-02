@@ -59,6 +59,17 @@ def init_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS upgrade_requests (
+                id TEXT PRIMARY KEY,
+                api_key TEXT NOT NULL,
+                utr TEXT NOT NULL,
+                email TEXT NOT NULL,
+                plan TEXT DEFAULT 'pro',
+                status TEXT DEFAULT 'pending',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
         # Migrate databases created before plan tiers existed.
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(api_keys)").fetchall()}
         if "plan" not in columns:
@@ -193,3 +204,74 @@ def upgrade_key_plan(api_key: str, plan: str = "pro") -> Optional[Dict[str, Any]
     updated = conn.execute("SELECT * FROM api_keys WHERE api_key = ?", (api_key,)).fetchone()
     conn.close()
     return dict(updated) if updated else None
+
+
+def create_upgrade_request(
+    api_key: str,
+    utr: str,
+    email: str,
+    plan: str = "pro"
+) -> Dict[str, Any]:
+    """Store a manual UPI upgrade request for admin verification.
+
+    Requests are written to the ``upgrade_requests`` Firestore collection when
+    Firebase is configured, and to the local SQLite database otherwise.
+    """
+    request_id = f"ur_{secrets.token_hex(8)}"
+    created_at = datetime.now(timezone.utc).isoformat()
+    record = {
+        "request_id": request_id,
+        "api_key": api_key,
+        "utr": utr,
+        "email": email,
+        "plan": plan,
+        "status": "pending",
+        "created_at": created_at,
+    }
+
+    db = get_firestore_client()
+    if db is not None:
+        db.collection("upgrade_requests").document(request_id).set({
+            "api_key": api_key,
+            "utr": utr,
+            "email": email,
+            "plan": plan,
+            "status": "pending",
+            "created_at": created_at,
+        })
+        return record
+
+    conn = get_db_connection()
+    conn.execute(
+        """
+        INSERT INTO upgrade_requests (id, api_key, utr, email, plan, status, created_at)
+        VALUES (?, ?, ?, ?, ?, 'pending', ?)
+        """,
+        (request_id, api_key, utr, email, plan, created_at)
+    )
+    conn.commit()
+    conn.close()
+    return record
+
+
+def get_upgrade_request(request_id: str) -> Optional[Dict[str, Any]]:
+    """Return a stored upgrade request, or None when it does not exist."""
+    db = get_firestore_client()
+    if db is not None:
+        doc = db.collection("upgrade_requests").document(request_id).get()
+        if not doc.exists:
+            return None
+        data = doc.to_dict()
+        data["request_id"] = request_id
+        return data
+
+    conn = get_db_connection()
+    row = conn.execute(
+        "SELECT * FROM upgrade_requests WHERE id = ?", (request_id,)
+    ).fetchone()
+    conn.close()
+    if not row:
+        return None
+    record = dict(row)
+    record["request_id"] = record.pop("id")
+    return record

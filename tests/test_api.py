@@ -11,7 +11,7 @@ def test_health_check():
     data = response.json()
     assert data["status"] == "online"
     assert data["engine"] == "24h-LP-Optimizer"
-    assert data["version"] == "0.5.0"
+    assert data["version"] == "0.6.0"
 
 
 def test_root_serves_developer_portal():
