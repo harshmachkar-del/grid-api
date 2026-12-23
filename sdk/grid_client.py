@@ -124,3 +124,63 @@ class GridClient:
                 status_code=status_code,
                 response_body=body,
             )
+
+    def optimize_industrial_thermal(
+        self,
+        hourly_tariffs_per_kwh: List[float],
+        base_load_kw: List[float],
+        outdoor_temp_c: List[float],
+        solar_kw: Optional[List[float]] = None,
+        **thermal_params: Any,
+    ) -> Dict[str, Any]:
+        """Solve the coupled RC thermal, chiller, solar, and battery LP over 24 hours."""
+        payload: Dict[str, Any] = {
+            "hourly_tariffs_per_kwh": hourly_tariffs_per_kwh,
+            "base_load_kw": base_load_kw,
+            "outdoor_temp_c": outdoor_temp_c,
+        }
+        if solar_kw is not None:
+            payload["solar_kw"] = solar_kw
+        payload.update(thermal_params)
+
+        url = f"{self.base_url}/optimize/industrial-thermal"
+        try:
+            response = self.session.post(url, json=payload, timeout=self.timeout)
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            status_code = getattr(e.response, "status_code", None)
+            body = getattr(e.response, "text", None)
+            raise GridClientError(
+                f"Industrial thermal optimization request failed: {e}",
+                status_code=status_code,
+                response_body=body,
+            )
+
+    def submit_b2b_inquiry(
+        self,
+        company_name: str,
+        contact_email: str,
+        use_case: str,
+        utr_reference: str,
+    ) -> Dict[str, Any]:
+        """Submit a Custom B2B Integration inquiry after an upfront UPI payment."""
+        payload = {
+            "company_name": company_name,
+            "contact_email": contact_email,
+            "use_case": use_case,
+            "utr_reference": utr_reference,
+        }
+        url = f"{self.base_url}/b2b/inquiry"
+        try:
+            response = self.session.post(url, json=payload, timeout=self.timeout)
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            status_code = getattr(e.response, "status_code", None)
+            body = getattr(e.response, "text", None)
+            raise GridClientError(
+                f"B2B inquiry request failed: {e}",
+                status_code=status_code,
+                response_body=body,
+            )

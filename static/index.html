@@ -3,8 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Grid, Battery & EV Fleet Optimization API - Developer Portal</title>
+    <title>GridAPI — 24h Grid, Battery, EV Fleet &amp; Industrial Thermal Optimization</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        .upi-qr canvas, .upi-qr img { width: 200px !important; height: 200px !important; image-rendering: pixelated; }
+    </style>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -37,7 +41,7 @@
                 </div>
                 <div>
                     <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">GridAPI</span>
-                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.8.0</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.9.0</span>
                 </div>
             </div>
             <nav class="flex items-center space-x-6 text-sm">
@@ -65,13 +69,13 @@
             <div class="relative z-10 max-w-3xl mx-auto space-y-6">
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-mono uppercase tracking-wider">
                     <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                    <span>Two High-Performance LP Engines</span>
+                    <span>Three High-Performance LP Engines</span>
                 </div>
                 <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white">
-                    24-Hour Grid, Battery & EV Fleet <span class="bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent">Optimization API</span>
+                    24-Hour Grid, Battery, EV Fleet &amp; <span class="bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent">Industrial Thermal Optimization API</span>
                 </h1>
                 <p class="text-lg sm:text-xl text-dark-muted leading-relaxed">
-                    Power energy management systems, virtual power plants (VPPs), and microgrids with advanced linear programming. Maximize battery arbitrage, integrate solar generation, and smart-charge entire EV fleets under real transformer limits.
+                    Power energy management systems, virtual power plants (VPPs), and microgrids with advanced linear programming. Maximize battery arbitrage, integrate solar generation, smart-charge entire EV fleets under real transformer limits, and pre-cool industrial facilities with coupled RC thermal physics.
                 </p>
                 <div class="flex flex-wrap items-center justify-center gap-4 pt-4">
                     <a href="#get-key" class="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold transition shadow-xl shadow-emerald-500/20 flex items-center space-x-2">
@@ -85,8 +89,8 @@
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-10 border-t border-dark-border text-left">
                     <div class="space-y-1">
-                        <div class="text-2xl font-bold text-white font-mono">2 LP Engines</div>
-                        <div class="text-xs text-dark-muted">Battery + EV fleet</div>
+                        <div class="text-2xl font-bold text-white font-mono">3 LP Engines</div>
+                        <div class="text-xs text-dark-muted">Battery, EV fleet &amp; thermal</div>
                     </div>
                     <div class="space-y-1">
                         <div class="text-2xl font-bold text-white font-mono">1,000 Free</div>
@@ -125,7 +129,20 @@
                 </div>
             </div>
 
-            <div class="relative grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <div class="relative flex flex-wrap gap-2 rounded-2xl bg-dark-bg border border-dark-border p-1.5 w-fit">
+                <button type="button" id="sim-tab-battery" onclick="switchSimulatorTab('battery')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition bg-cyan-500 text-gray-950 flex items-center gap-1.5">
+                    <i class="fa-solid fa-battery-full"></i>
+                    <span>24h Battery &amp; Solar</span>
+                </button>
+                <button type="button" id="sim-tab-thermal" onclick="switchSimulatorTab('thermal')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition text-gray-300 hover:text-white flex items-center gap-1.5">
+                    <i class="fa-solid fa-snowflake"></i>
+                    <span>Live Industrial Thermal &amp; Chiller Simulator</span>
+                </button>
+            </div>
+
+            <div id="tab-panel-battery" class="relative grid grid-cols-1 lg:grid-cols-5 gap-6">
                 <!-- Inputs -->
                 <div class="lg:col-span-2 space-y-4">
                     <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-4">
@@ -241,6 +258,175 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Tab 2: Live Industrial Thermal & Chiller Simulator -->
+            <div id="tab-panel-thermal" class="relative hidden space-y-6">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="space-y-2 max-w-2xl">
+                        <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono uppercase tracking-wider">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span>Live Thermal Demo &bull; No API key required</span>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold text-white">Live Industrial Thermal &amp; Chiller Simulator</h3>
+                        <p class="text-sm text-dark-muted">
+                            Coupled RC building physics, chiller COP, rooftop solar, and battery storage solved together with HiGHS. Pre-cool during cheap hours, coast through peak tariffs, and see the hour-by-hour temperature trajectory.
+                        </p>
+                    </div>
+                    <div class="text-xs font-mono text-dark-muted bg-dark-bg/70 border border-dark-border rounded-xl px-4 py-3 shrink-0">
+                        <div class="text-emerald-400 uppercase tracking-wider">Public endpoint</div>
+                        <div class="text-white mt-1">POST /demo/industrial-thermal</div>
+                        <div class="mt-1">20 runs / hour / IP</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-4">
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label for="thermal-indoor" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Indoor &deg;C</label>
+                                    <input id="thermal-indoor" type="number" step="0.1" value="24.0" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-min" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Min &deg;C</label>
+                                    <input id="thermal-min" type="number" step="0.1" value="20.0" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-max" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Max &deg;C</label>
+                                    <input id="thermal-max" type="number" step="0.1" value="25.0" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-r" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">R &deg;C/kW</label>
+                                    <input id="thermal-r" type="number" step="0.05" min="0.01" value="0.5" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-c" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">C kWh/&deg;C</label>
+                                    <input id="thermal-c" type="number" step="1" min="0.1" value="25" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-cop" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Chiller COP</label>
+                                    <input id="thermal-cop" type="number" step="0.1" min="0.1" value="3.0" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-max-chiller" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Max chiller kW</label>
+                                    <input id="thermal-max-chiller" type="number" step="1" min="0.1" value="100" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-batt-cap" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Battery kWh</label>
+                                    <input id="thermal-batt-cap" type="number" step="1" min="1" value="250" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-batt-power" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Battery kW</label>
+                                    <input id="thermal-batt-power" type="number" step="1" min="0.1" value="75" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-batt-soc" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Initial SoC kWh</label>
+                                    <input id="thermal-batt-soc" type="number" step="1" min="0" value="100" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label for="thermal-batt-eff" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Efficiency</label>
+                                    <input id="thermal-batt-eff" type="number" step="0.01" min="0.1" max="1" value="0.90" class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-emerald-500">
+                                </div>
+                            </div>
+
+                            <details class="group rounded-xl border border-dark-border bg-dark-card/60" open>
+                                <summary class="cursor-pointer select-none px-3 py-2.5 text-xs font-mono uppercase tracking-wider text-emerald-300 flex items-center justify-between">
+                                    <span>Custom 24h thermal / electrical profiles</span>
+                                    <i class="fa-solid fa-chevron-down text-[10px] transition group-open:rotate-180"></i>
+                                </summary>
+                                <div class="px-3 pb-3 space-y-3 border-t border-dark-border pt-3">
+                                    <div>
+                                        <label for="thermal-tariffs" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Tariffs (24, comma-separated)</label>
+                                        <textarea id="thermal-tariffs" rows="2" spellcheck="false" class="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-cyan-200 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-emerald-500">1.0,1.0,1.0,1.0,1.0,1.0,1.2,1.5,2.0,2.5,2.5,2.0,1.5,1.5,1.5,2.0,3.0,3.5,3.0,2.0,1.5,1.2,1.0,1.0</textarea>
+                                    </div>
+                                    <div>
+                                        <label for="thermal-base-load" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Base load kW (24, comma-separated)</label>
+                                        <textarea id="thermal-base-load" rows="2" spellcheck="false" class="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-emerald-200 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-emerald-500">70,68,66,65,65,68,85,110,140,160,170,165,155,150,150,160,180,200,190,170,140,115,95,80</textarea>
+                                    </div>
+                                    <div>
+                                        <label for="thermal-outdoor" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Outdoor temp &deg;C (24, comma-separated)</label>
+                                        <textarea id="thermal-outdoor" rows="2" spellcheck="false" class="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-orange-200 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-emerald-500">24,24,23,23,23,24,25,27,29,31,33,34,35,35,34,33,32,30,29,28,27,26,25,24</textarea>
+                                    </div>
+                                    <div>
+                                        <label for="thermal-solar" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Solar kW (24, comma-separated)</label>
+                                        <textarea id="thermal-solar" rows="2" spellcheck="false" class="w-full px-3 py-2 rounded-lg bg-dark-bg border border-dark-border text-amber-200 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-emerald-500">0,0,0,0,0,0,2,10,25,45,60,70,72,65,50,32,15,5,0,0,0,0,0,0</textarea>
+                                    </div>
+                                </div>
+                            </details>
+
+                            <button type="button" id="thermal-run-btn" onclick="runThermalDemo()"
+                                class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-gray-950 font-bold transition shadow-lg shadow-emerald-500/20 flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-play"></i>
+                                <span>Run Thermal Optimization</span>
+                            </button>
+                            <div id="thermal-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></div>
+                            <p class="text-[11px] text-dark-muted text-center">
+                                Powered by <span class="font-mono text-emerald-400">POST /demo/industrial-thermal</span> &mdash; coupled RC thermal + battery LP.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-3 space-y-5">
+                        <div id="thermal-empty" class="h-full min-h-[280px] rounded-2xl bg-dark-bg border border-dashed border-dark-border flex flex-col items-center justify-center text-center p-8 space-y-3">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-2xl">
+                                <i class="fa-solid fa-snowflake"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-white">Your optimal thermal dispatch appears here</h3>
+                            <p class="text-sm text-dark-muted max-w-sm">Click <strong class="text-emerald-300">Run Thermal Optimization</strong> to see chiller pre-cooling, indoor temperature trajectory, battery dispatch, and net savings.</p>
+                        </div>
+
+                        <div id="thermal-results" class="hidden space-y-5">
+                            <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+                                <div class="rounded-xl bg-dark-bg border border-dark-border p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-dark-muted">Baseline cost</div>
+                                    <div id="thermal-baseline" class="text-2xl font-bold text-white font-mono mt-1">$0.00</div>
+                                    <div class="text-[10px] text-dark-muted mt-1">Naive thermostat, idle battery</div>
+                                </div>
+                                <div class="rounded-xl bg-dark-bg border border-dark-border p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-dark-muted">Optimized cost</div>
+                                    <div id="thermal-optimized" class="text-2xl font-bold text-emerald-300 font-mono mt-1">$0.00</div>
+                                    <div class="text-[10px] text-dark-muted mt-1">Coupled thermal + battery LP</div>
+                                </div>
+                                <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300">Net savings</div>
+                                    <div id="thermal-savings" class="text-2xl font-bold text-emerald-400 font-mono mt-1">$0.00</div>
+                                    <div class="text-[10px] text-emerald-300/70 mt-1">Per 24h day</div>
+                                </div>
+                                <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300">Savings %</div>
+                                    <div id="thermal-savings-pct" class="text-2xl font-bold text-emerald-400 font-mono mt-1">0.0%</div>
+                                    <div class="text-[10px] text-emerald-300/70 mt-1">vs. baseline</div>
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-4">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-sm font-bold text-white">Hourly chiller power &amp; grid import</h3>
+                                        <p id="thermal-meta" class="text-[10px] font-mono text-dark-muted mt-0.5"></p>
+                                    </div>
+                                    <div class="flex items-center gap-4 text-[10px] font-mono text-dark-muted">
+                                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Chiller kW</span>
+                                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-500 inline-block"></span>Grid import kW</span>
+                                    </div>
+                                </div>
+                                <div id="thermal-chart" class="grid gap-1" style="grid-template-columns: repeat(24, minmax(0, 1fr));"></div>
+                                <div class="grid gap-1 text-[9px] font-mono text-dark-muted" style="grid-template-columns: repeat(24, minmax(0, 1fr));">
+                                    <span>00</span><span></span><span></span><span>03</span><span></span><span></span><span>06</span><span></span><span></span><span>09</span><span></span><span></span><span>12</span><span></span><span></span><span>15</span><span></span><span></span><span>18</span><span></span><span></span><span>21</span><span></span><span>23</span>
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-white">Indoor temperature trajectory (&deg;C)</h3>
+                                    <span class="text-[10px] font-mono text-dark-muted">Amber bar = temperature</span>
+                                </div>
+                                <div id="thermal-temp-chart" class="grid gap-1 items-end h-20" style="grid-template-columns: repeat(24, minmax(0, 1fr));"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- Optimization Engines Showcase -->
@@ -249,13 +435,13 @@
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-mono uppercase tracking-wider">
                     <span>Optimization Engines</span>
                 </div>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">One API, two ways to cut energy costs</h2>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-white">One API, three ways to cut energy costs</h2>
                 <p class="text-sm text-dark-muted">
-                    Both endpoints solve a true linear program with SciPy / HiGHS and return an hour-by-hour plan you can dispatch directly.
+                    Every endpoint solves a true linear program with SciPy / HiGHS and returns an hour-by-hour plan you can dispatch directly.
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Battery & Solar Engine -->
                 <div class="rounded-2xl bg-dark-card border border-emerald-500/30 p-6 sm:p-8 space-y-5 shadow-lg shadow-emerald-500/5 relative overflow-hidden">
                     <div class="absolute top-0 right-0 w-40 h-40 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -316,6 +502,37 @@ subject to  SoC, max power, efficiency, no export</div>
                     </ul>
                     <div class="relative rounded-lg bg-dark-bg border border-dark-border p-3 font-mono text-[11px] text-gray-400 whitespace-pre-wrap">minimize  &Sigma; tariff[t] &times; (base_load[t] + &Sigma; EV_charge[v][t])
 subject to  energy targets, windows, transformer limit</div>
+                </div>
+
+                <!-- Industrial Thermal Engine -->
+                <div class="rounded-2xl bg-dark-card border border-amber-500/30 p-6 sm:p-8 space-y-5 shadow-lg shadow-amber-500/5 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="relative flex items-start justify-between gap-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 text-xl">
+                                <i class="fa-solid fa-snowflake"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-white">Industrial Thermal &amp; Chiller</h3>
+                                <p class="text-xs text-dark-muted">RC thermal inertia + HVAC pre-cooling</p>
+                            </div>
+                        </div>
+                        <span class="shrink-0 text-[10px] font-mono px-2 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300">LP / MILP</span>
+                    </div>
+                    <div class="relative rounded-lg bg-dark-bg border border-dark-border px-3 py-2 font-mono text-xs text-amber-300 overflow-x-auto">
+                        POST /optimize/industrial-thermal
+                    </div>
+                    <p class="relative text-sm text-dark-muted">
+                        Model building thermal mass, chiller COP, outdoor temperature, solar, and battery dispatch together to pre-cool at cheap hours and coast through expensive peaks.
+                    </p>
+                    <ul class="relative grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-300">
+                        <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-amber-400"></i><span>RC thermal inertia model</span></li>
+                        <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-amber-400"></i><span>Chiller COP &amp; power limits</span></li>
+                        <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-amber-400"></i><span>Comfort band min/max temp</span></li>
+                        <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-amber-400"></i><span>Coupled battery + solar</span></li>
+                    </ul>
+                    <div class="relative rounded-lg bg-dark-bg border border-dark-border p-3 font-mono text-[11px] text-gray-400 whitespace-pre-wrap">minimize  &Sigma; tariff[t] &times; grid_import[t]
+subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, SoC, T bounds</div>
                 </div>
             </div>
         </section>
@@ -692,6 +909,16 @@ except Exception as e:
                     </p>
                 </div>
 
+                <div class="rounded-xl bg-dark-bg border border-cyan-500/20 p-4 flex flex-col sm:flex-row items-center gap-4">
+                    <div id="upi-qr" class="upi-qr bg-white p-2.5 rounded-xl shrink-0 w-[220px] h-[220px] flex items-center justify-center"></div>
+                    <div class="space-y-2 text-center sm:text-left min-w-0">
+                        <div class="text-xs font-mono uppercase tracking-wider text-cyan-400">Scan &amp; pay ₹2,499 via UPI</div>
+                        <p class="text-xs text-dark-muted">Works with GPay, PhonePe, Paytm, and every UPI app. The QR is generated dynamically with your exact amount pre-filled.</p>
+                        <div id="upi-qr-uri" class="text-[10px] font-mono text-dark-muted break-all"></div>
+                        <p class="text-[10px] text-dark-muted">Merchant: <span class="text-white font-mono">GridAPI</span> &bull; Order note: <span class="text-white font-mono">GridAPI-B2B-Order</span></p>
+                    </div>
+                </div>
+
                 <form id="upi-form" class="space-y-4">
                     <div>
                         <label for="upi-email-input" class="block text-xs font-mono uppercase tracking-wider text-dark-muted mb-2">Email for receipt</label>
@@ -793,9 +1020,51 @@ except Exception as e:
                 </p>
             </div>
 
+            <div class="rounded-xl bg-dark-bg border border-cyan-500/20 p-4 flex flex-col sm:flex-row items-center gap-4">
+                <div id="b2b-qr" class="upi-qr bg-white p-2.5 rounded-xl shrink-0 w-[220px] h-[220px] flex items-center justify-center"></div>
+                <div class="space-y-2 text-center sm:text-left min-w-0">
+                    <div class="text-xs font-mono uppercase tracking-wider text-cyan-400">Scan &amp; pay ₹7,500 upfront</div>
+                    <p class="text-xs text-dark-muted">Custom B2B Integration total is ₹15,000 / $200. This QR pre-fills the 50% upfront milestone in your UPI app.</p>
+                    <div id="b2b-qr-uri" class="text-[10px] font-mono text-dark-muted break-all"></div>
+                    <p class="text-[10px] text-dark-muted">Merchant: <span class="text-white font-mono">GridAPI</span> &bull; Order note: <span class="text-white font-mono">GridAPI-B2B-Order</span></p>
+                </div>
+            </div>
+
             <div id="b2b-unavailable" class="hidden text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
                 UPI is not configured on this deployment yet. Set <code class="font-mono">PRO_UPI_ID</code> to enable direct B2B payments.
             </div>
+
+            <form id="b2b-form" class="space-y-3 pt-2 border-t border-dark-border">
+                <div class="text-xs font-mono uppercase tracking-wider text-cyan-400">Send your project inquiry</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="b2b-company-input" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Company name</label>
+                        <input type="text" id="b2b-company-input" required maxlength="200" placeholder="Acme Energy Pvt Ltd"
+                            class="w-full px-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition font-mono text-sm">
+                    </div>
+                    <div>
+                        <label for="b2b-email-input" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Contact email</label>
+                        <input type="email" id="b2b-email-input" required placeholder="ops@company.com"
+                            class="w-full px-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition font-mono text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label for="b2b-use-case-input" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">Use case / scope</label>
+                    <textarea id="b2b-use-case-input" required rows="2" maxlength="2000" placeholder="White-label solar + battery calculator for our customers..."
+                        class="w-full px-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition font-mono text-sm"></textarea>
+                </div>
+                <div>
+                    <label for="b2b-utr-input" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1">UPI UTR / payment reference</label>
+                    <input type="text" id="b2b-utr-input" required maxlength="64" placeholder="123456789012"
+                        class="w-full px-3 py-2.5 rounded-xl bg-dark-bg border border-dark-border text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition font-mono text-sm">
+                </div>
+                <div id="b2b-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></div>
+                <div id="b2b-success" class="hidden text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2"></div>
+                <button type="submit" id="b2b-submit-btn" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-gray-950 text-sm font-bold transition shadow-lg shadow-cyan-500/20 flex items-center justify-center space-x-2">
+                    <span>Send B2B Inquiry</span>
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
 
             <div class="text-[11px] text-dark-muted space-y-1">
                 <p><strong class="text-gray-300">Typical scope:</strong> custom white-label solar/EV tariff calculator, Home Assistant integration, or a dedicated API deployment.</p>
@@ -922,6 +1191,37 @@ except Exception as e:
             return billingConfig;
         }
 
+        // Builds the GridAPI UPI deep link:
+        // upi://pay?pa=<PRO_UPI_ID>&pn=GridAPI&am=<amount>&cu=INR&tn=GridAPI-B2B-Order
+        // Pro QR uses am=2499; B2B upfront QR uses am=7500 (50% of ₹15,000 / $200).
+        function buildUpiUri(upiId, amount, note) {
+            return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=GridAPI&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(note)}`;
+        }
+
+        function renderUpiQr(containerId, uriId, uri) {
+            const container = document.getElementById(containerId);
+            const uriEl = document.getElementById(uriId);
+            if (uriEl) uriEl.textContent = uri || '';
+            if (!container) return;
+            container.innerHTML = '';
+            if (!uri) {
+                container.innerHTML = '<div class="text-[10px] text-amber-600 p-2 text-center">UPI not configured</div>';
+                return;
+            }
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(container, {
+                    text: uri,
+                    width: 200,
+                    height: 200,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                container.innerHTML = '<div class="text-[10px] text-amber-600 p-2 text-center">QR renderer unavailable. Use the UPI ID or payment URI below.</div>';
+            }
+        }
+
         function showBillingOptions(config) {
             const checkoutUrl = (config.pro_checkout_url || '').trim();
             const upiId = (config.upi_id || '').trim();
@@ -940,6 +1240,11 @@ except Exception as e:
 
             if (upiId) {
                 document.getElementById('upi-id-value').textContent = upiId;
+                renderUpiQr(
+                    'upi-qr',
+                    'upi-qr-uri',
+                    buildUpiUri(upiId, '2499', 'GridAPI-B2B-Order')
+                );
                 upiSection.classList.remove('hidden');
             } else if (!checkoutUrl) {
                 unavailable.classList.remove('hidden');
@@ -1050,6 +1355,22 @@ except Exception as e:
         });
 
         // 4. Live 24h Battery & Solar Savings Simulator
+        function switchSimulatorTab(tab) {
+            const isBattery = tab === 'battery';
+            const batteryPanel = document.getElementById('tab-panel-battery');
+            const thermalPanel = document.getElementById('tab-panel-thermal');
+            const batteryTab = document.getElementById('sim-tab-battery');
+            const thermalTab = document.getElementById('sim-tab-thermal');
+            batteryPanel.classList.toggle('hidden', !isBattery);
+            thermalPanel.classList.toggle('hidden', isBattery);
+            batteryTab.className = isBattery
+                ? 'px-4 py-2 rounded-xl text-xs font-bold transition bg-cyan-500 text-gray-950 flex items-center gap-1.5'
+                : 'px-4 py-2 rounded-xl text-xs font-bold transition text-gray-300 hover:text-white flex items-center gap-1.5';
+            thermalTab.className = !isBattery
+                ? 'px-4 py-2 rounded-xl text-xs font-bold transition bg-emerald-500 text-gray-950 flex items-center gap-1.5'
+                : 'px-4 py-2 rounded-xl text-xs font-bold transition text-gray-300 hover:text-white flex items-center gap-1.5';
+        }
+
         function parseDemoArray(elementId, label) {
             const raw = document.getElementById(elementId).value.trim();
             const values = raw.split(/[\s,]+/).filter(Boolean).map(Number);
@@ -1165,6 +1486,129 @@ except Exception as e:
             }
         }
 
+        // 4b. Live Industrial Thermal & Chiller Simulator
+        function renderThermalResult(data) {
+            const summary = data.summary || {};
+            document.getElementById('thermal-baseline').textContent = formatMoney(summary.baseline_cost);
+            document.getElementById('thermal-optimized').textContent = formatMoney(summary.optimized_cost);
+            document.getElementById('thermal-savings').textContent = formatMoney(summary.net_savings);
+            document.getElementById('thermal-savings-pct').textContent =
+                Number(summary.percent_savings || 0).toFixed(1) + '%';
+
+            const schedule = data.hourly_schedule || [];
+            const maxChiller = Math.max(1, ...schedule.map((row) => Number(row.chiller_power_kw || 0)));
+            const maxGrid = Math.max(1, ...schedule.map((row) => Number(row.grid_import_kw || 0)));
+
+            document.getElementById('thermal-chart').innerHTML = schedule.map((row) => {
+                const chillerHeight = Math.round(((row.chiller_power_kw || 0) / maxChiller) * 100);
+                const gridHeight = Math.round(((row.grid_import_kw || 0) / maxGrid) * 100);
+                const hour = String(row.hour).padStart(2, '0');
+                const title = `${hour}:00 | tariff ${formatMoney(row.tariff)}/kWh | ` +
+                    `chiller ${row.chiller_power_kw} kW | grid ${row.grid_import_kw} kW | ` +
+                    `indoor ${row.indoor_temp_c} C (outdoor ${row.outdoor_temp_c} C)`;
+                return `
+                    <div class="flex flex-col items-center gap-1 min-w-0" title="${title}">
+                        <div class="w-full h-20 flex items-end rounded bg-dark-card/80">
+                            <div class="w-full rounded-t bg-emerald-500" style="height:${chillerHeight}%"></div>
+                        </div>
+                        <div class="w-full h-20 flex items-start rounded bg-dark-card/80">
+                            <div class="w-full rounded-b bg-cyan-500" style="height:${gridHeight}%"></div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            const temps = schedule.map((row) => Number(row.indoor_temp_c || 0));
+            const tempFloor = Math.floor(Math.min(...temps) - 1);
+            const tempCeil = Math.max(Math.ceil(Math.max(...temps) + 1), tempFloor + 1);
+            document.getElementById('thermal-temp-chart').innerHTML = schedule.map((row) => {
+                const temp = Number(row.indoor_temp_c || 0);
+                const pct = Math.max(4, Math.min(100, ((temp - tempFloor) / (tempCeil - tempFloor)) * 100));
+                const hour = String(row.hour).padStart(2, '0');
+                return `
+                    <div class="w-full h-full flex items-end rounded bg-dark-card/80" title="${hour}:00 indoor ${temp} C">
+                        <div class="w-full rounded-t bg-amber-400" style="height:${pct}%"></div>
+                    </div>`;
+            }).join('');
+
+            const rate = data.rate_limit;
+            document.getElementById('thermal-meta').textContent = rate
+                ? `Coupled thermal LP solved \u2022 ${rate.remaining} of ${rate.limit} demo runs left this hour`
+                : 'Coupled thermal LP solved';
+
+            document.getElementById('thermal-empty').classList.add('hidden');
+            document.getElementById('thermal-results').classList.remove('hidden');
+        }
+
+        async function runThermalDemo() {
+            const btn = document.getElementById('thermal-run-btn');
+            const errorBox = document.getElementById('thermal-error');
+            errorBox.classList.add('hidden');
+
+            let payload;
+            try {
+                payload = {
+                    hourly_tariffs_per_kwh: parseDemoArray('thermal-tariffs', 'Tariffs'),
+                    base_load_kw: parseDemoArray('thermal-base-load', 'Base load'),
+                    outdoor_temp_c: parseDemoArray('thermal-outdoor', 'Outdoor temperature'),
+                    solar_kw: parseDemoArray('thermal-solar', 'Solar'),
+                    indoor_temp_c: Number(document.getElementById('thermal-indoor').value),
+                    thermal_resistance_c_per_kw: Number(document.getElementById('thermal-r').value),
+                    thermal_capacitance_kwh_per_c: Number(document.getElementById('thermal-c').value),
+                    chiller_cop: Number(document.getElementById('thermal-cop').value),
+                    min_temp_c: Number(document.getElementById('thermal-min').value),
+                    max_temp_c: Number(document.getElementById('thermal-max').value),
+                    max_chiller_power_kw: Number(document.getElementById('thermal-max-chiller').value),
+                    battery_capacity_kwh: Number(document.getElementById('thermal-batt-cap').value),
+                    max_battery_power_kw: Number(document.getElementById('thermal-batt-power').value),
+                    initial_soc_kwh: Number(document.getElementById('thermal-batt-soc').value),
+                    battery_efficiency: Number(document.getElementById('thermal-batt-eff').value)
+                };
+                if (!(payload.min_temp_c < payload.max_temp_c)) {
+                    throw new Error('Min temperature must be below max temperature.');
+                }
+                if (payload.indoor_temp_c < payload.min_temp_c || payload.indoor_temp_c > payload.max_temp_c) {
+                    throw new Error('Initial indoor temperature must be within the min/max comfort band.');
+                }
+                if (payload.initial_soc_kwh > payload.battery_capacity_kwh) {
+                    throw new Error('Initial SoC cannot exceed battery capacity.');
+                }
+                if (!(payload.thermal_resistance_c_per_kw > 0 && payload.thermal_capacitance_kwh_per_c > 0 && payload.chiller_cop > 0)) {
+                    throw new Error('Thermal resistance, capacitance, and chiller COP must be positive.');
+                }
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Solving Thermal LP...</span>`;
+
+            try {
+                const res = await fetch('/demo/industrial-thermal', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                let data = {};
+                try { data = await res.json(); } catch (_) {}
+                if (!res.ok) {
+                    const detail = data.detail;
+                    throw new Error(Array.isArray(detail)
+                        ? detail.map((item) => item.msg).join('; ')
+                        : (detail || 'The thermal demo could not solve this scenario.'));
+                }
+                renderThermalResult(data);
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.classList.remove('hidden');
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-play"></i><span>Run Thermal Optimization</span>`;
+            }
+        }
+
         // 5. Custom B2B integration checkout (50% upfront via UPI)
         async function openB2bModal() {
             const modal = document.getElementById('b2b-modal');
@@ -1179,11 +1623,65 @@ except Exception as e:
             const upiId = (config.upi_id || '').trim();
             if (upiId) {
                 upiEl.textContent = upiId;
+                renderUpiQr(
+                    'b2b-qr',
+                    'b2b-qr-uri',
+                    buildUpiUri(upiId, '7500', 'GridAPI-B2B-Order')
+                );
             } else {
                 upiEl.textContent = 'Not configured';
+                renderUpiQr('b2b-qr', 'b2b-qr-uri', '');
                 unavailable.classList.remove('hidden');
             }
         }
+
+        document.getElementById('b2b-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const companyName = document.getElementById('b2b-company-input').value.trim();
+            const contactEmail = document.getElementById('b2b-email-input').value.trim();
+            const useCase = document.getElementById('b2b-use-case-input').value.trim();
+            const utrReference = document.getElementById('b2b-utr-input').value.trim();
+            const btn = document.getElementById('b2b-submit-btn');
+            const errorBox = document.getElementById('b2b-error');
+            const successBox = document.getElementById('b2b-success');
+            errorBox.classList.add('hidden');
+            successBox.classList.add('hidden');
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Sending...</span>`;
+            try {
+                const res = await fetch('/b2b/inquiry', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        company_name: companyName,
+                        contact_email: contactEmail,
+                        use_case: useCase,
+                        utr_reference: utrReference
+                    })
+                });
+                let data = {};
+                try { data = await res.json(); } catch (_) {}
+                if (res.ok) {
+                    successBox.textContent = `Inquiry ${data.inquiry_id || ''} received. We will verify UTR ${utrReference} and follow up at ${contactEmail}.`;
+                    successBox.classList.remove('hidden');
+                    document.getElementById('b2b-form').reset();
+                } else {
+                    const detail = data.detail;
+                    errorBox.textContent = Array.isArray(detail)
+                        ? detail.map((item) => item.msg).join('; ')
+                        : (detail || 'Unable to submit the B2B inquiry.');
+                    errorBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorBox.textContent = 'Network error while submitting your B2B inquiry.';
+                errorBox.classList.remove('hidden');
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Send B2B Inquiry</span><i class="fa-solid fa-paper-plane"></i>`;
+            }
+        });
 
         function closeB2bModal() {
             const modal = document.getElementById('b2b-modal');

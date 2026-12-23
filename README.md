@@ -1,17 +1,18 @@
 <div align="center">
 
-# ⚡ Grid, Battery & EV Fleet Optimization API
+# ⚡ GridAPI — Grid, Battery, EV Fleet & Industrial Thermal Optimization API
 
-**Battery arbitrage, solar self-consumption, peak shaving, and EV fleet smart charging — solved optimally in a single API call.**
+**Battery arbitrage, solar self-consumption, peak shaving, EV fleet smart charging, and coupled industrial HVAC/chiller pre-cooling — solved optimally in a single API call.**
 
 [![Live API](https://img.shields.io/badge/Live_API-online-2ea44f?style=flat-square&logo=render&logoColor=white)](https://grid-api-3n0j.onrender.com)
+[![Version](https://img.shields.io/badge/GridAPI-v0.9.0-10b981?style=flat-square)](https://grid-api-3n0j.onrender.com/health)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 ### [🚀 Launch the Live Developer Portal](https://grid-api-3n0j.onrender.com) &nbsp;·&nbsp; [📘 Interactive Swagger Docs](https://grid-api-3n0j.onrender.com/docs)
 
-*Free tier: **1,000 optimization calls/month**. Pro: **50,000 calls/month for $29/mo**. Need a white-label calculator, Home Assistant integration, or dedicated deployment? **Custom B2B integration: ₹15,000 / $200 one-time** (50% upfront via UPI). No credit card to start — generate a free key with one request, then upgrade in the portal when you need more headroom.*
+*Current release: **v0.9.0** — adds the Industrial Thermal & HVAC MILP Physics Engine and a 100% GridAPI-branded B2B cashflow pipeline with scannable UPI QR codes. Free tier: **1,000 optimization calls/month**. Pro: **50,000 calls/month for $29/mo**. Need a white-label calculator, Home Assistant integration, or dedicated deployment? **Custom B2B integration: ₹15,000 / $200 one-time** (50% upfront via UPI). No credit card to start — generate a free key with one request, then upgrade in the portal when you need more headroom.*
 
 </div>
 
@@ -45,6 +46,18 @@ minimize    Σ tariff[t] × (base_building_load[t] + Σ EV_charge[vehicle][t])
 subject to  energy_needed[vehicle] delivered inside its arrival/departure window,
             EV_charge[vehicle][t] ≤ max_charge_rate[vehicle],
             Σ EV_charge[vehicle][t] ≤ transformer_limit_kw for every hour t
+```
+
+The v0.9.0 engine adds a third coupled optimization problem: **industrial HVAC and chiller pre-cooling with building thermal inertia**. Send outdoor temperature, RC building parameters, chiller COP, base load, solar generation, battery capacity, and hourly tariffs. The LP co-optimizes chiller power, indoor temperature, battery charge/discharge, and grid imports over 24 hours:
+
+```text
+minimize    Σ tariff[t] × grid_import[t]
+subject to  C · (T[t+1] − T[t]) = (T_out[t] − T[t]) / R − COP × chiller_power[t]
+            min_temp_c ≤ T[t] ≤ max_temp_c for every hour t
+            0 ≤ chiller_power[t] ≤ max_chiller_power_kw
+            battery SoC, efficiency, and power limits
+            grid_import[t] ≥ base_load_kw[t] + chiller_power[t]
+                            + battery_charge_kw[t] − battery_discharge_kw[t] − solar_kw[t]
 ```
 
 ---
@@ -86,6 +99,18 @@ A depot with two vans on a **15 kW transformer** would normally plug in and char
 
 The response includes `baseline_cost`, `optimized_cost`, `net_savings`, `savings_percentage`, a 24-hour charging array for every vehicle, and an hour-by-hour fleet schedule. The transformer limit is enforced for the **sum of all EVs** in every hour, so adding vehicles cannot silently overload the site.
 
+### Industrial Thermal & HVAC MILP physics: pre-cool cheap, coast through peaks
+
+`POST /optimize/industrial-thermal` solves the coupled thermal-electrical schedule in a single HiGHS LP/MILP call. It returns:
+
+- `chiller_power_kw`, `indoor_temp_c`, `battery_charge_kw`, `battery_discharge_kw`, and `grid_import_kw` (each a 24-value hourly array)
+- `baseline_cost`, `optimized_cost`, `net_savings`, and `percent_savings`
+- `hourly_schedule[]` with outdoor indoor temperatures, RC transition temperatures, battery SoC, chiller draw, and grid import per hour
+
+Typical inputs are `indoor_temp_c`, `outdoor_temp_c[24]`, `thermal_resistance_c_per_kw`, `thermal_capacitance_kwh_per_c`, `chiller_cop`, `min_temp_c`, `max_temp_c`, plus `solar_kw[24]`, `base_load_kw[24]`, `battery_capacity_kwh`, and `hourly_tariffs_per_kwh[24]`. The baseline is a naive thermostat that holds the initial indoor temperature with an idle battery, so `net_savings` measures the value of thermal pre-cooling plus battery dispatch.
+
+A live one-click version is available in the portal’s **Live Industrial Thermal & Chiller Simulator** tab and via the public rate-limited endpoint `POST /demo/industrial-thermal` (no API key, 20 runs/hour/IP).
+
 ---
 
 ## Why developers choose Grid API
@@ -95,6 +120,7 @@ The response includes `baseline_cost`, `optimized_cost`, `net_savings`, `savings
 - **Anti-export built in.** The battery can never discharge more than the building's net load.
 - **Solar-aware.** Solar is netted against load automatically, so self-consumption is maximized before grid draw.
 - **EV-fleet aware.** A second LP schedule charges every vehicle in the cheapest available hours while respecting transformer capacity and departure deadlines.
+- **Thermal-aware.** A third coupled LP models building/chiller RC thermal inertia, pre-cools during cheap hours, and keeps indoor temperatures inside the comfort band.
 - **Fast and deterministic.** One request returns a complete 24-hour schedule in milliseconds.
 - **Multi-tenant by design.** Self-serve API keys, per-key usage metering, and monthly quotas shared by both optimization endpoints.
 - **Runs anywhere.** Use the hosted API, or self-host with SQLite or Firestore.
@@ -305,23 +331,22 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/ev-fleet' \
 
 ---
 
-## Try it live: public demo simulator
+## Try it live: public demo simulators
 
-The landing page includes an interactive **Live 24h Battery & Solar Savings Simulator** directly below the hero. Click **Run Live Optimization** to solve the same LP on a realistic sample day — no API key required. Visitors can also paste custom 24-hour tariff, load, and solar arrays.
+The landing page includes two side-by-side interactive tabs below the hero:
 
-The simulator calls `POST /demo/optimize`, which is rate-limited to **20 requests per hour per IP**:
+1. **Live 24h Battery & Solar Savings Simulator** — click **Run Live Optimization** to solve the battery/solar LP on a realistic sample day, or paste custom 24-hour tariff, load, and solar arrays. It calls `POST /demo/optimize`.
+2. **Live Industrial Thermal & Chiller Simulator** — click **Run Thermal Optimization** to run the coupled RC thermal + chiller + battery LP with default industrial profiles or your own outdoor temperature, base load, solar, and tariff arrays. It calls `POST /demo/industrial-thermal`.
+
+Both public endpoints are rate-limited to **20 requests per hour per IP** (shared per-IP bucket):
 
 ```bash
-curl -X POST 'https://grid-api-3n0j.onrender.com/demo/optimize' \
+curl -X POST 'https://grid-api-3n0j.onrender.com/demo/industrial-thermal' \
   -H 'Content-Type: application/json' \
-  -d '{
-    "hourly_tariffs": [1.0,1.0,1.0,1.0,1.0,1.0,1.2,1.5,2.0,2.5,2.5,2.0,1.5,1.5,1.5,2.0,3.0,3.5,3.0,2.0,1.5,1.2,1.0,1.0],
-    "hourly_load_kwh": [10,10,10,10,10,10,15,25,30,30,25,20,20,20,20,25,35,40,35,25,15,12,10,10],
-    "hourly_solar_kwh": [0,0,0,0,0,0,2,5,10,15,20,25,25,20,15,10,5,2,0,0,0,0,0,0]
-  }'
+  -d '{}'
 ```
 
-Every field is optional; an empty JSON body runs the built-in sample day. The response matches `POST /optimize/24h` (`summary` + `hourly_schedule`) and adds a `rate_limit` block plus `X-RateLimit-*` headers. When the IP cap is exceeded the endpoint returns `429` with a `Retry-After` header.
+Every field is optional; an empty JSON body runs the built-in industrial sample day. The response includes `chiller_power_kw`, `indoor_temp_c`, `battery_charge_kw`, `battery_discharge_kw`, `grid_import_kw`, `baseline_cost`, `optimized_cost`, `net_savings`, `percent_savings`, `hourly_schedule`, a `rate_limit` block, and `X-RateLimit-*` headers. When the IP cap is exceeded the endpoint returns `429` with a `Retry-After` header.
 
 ---
 
@@ -329,16 +354,19 @@ Every field is optional; an empty JSON body runs the built-in sample day. The re
 
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/health` | — | Service status, engine, and version |
+| `GET` | `/health` | — | Service status, engine list, and v0.9.0 version |
 | `POST` | `/keys/generate` | — | Create a free key (1,000 calls/month) |
 | `GET` | `/keys/usage` | `X-API-Key` | Plan, usage count, quota, and remaining calls |
 | `GET` | `/config` | — | Public billing settings (`pro_checkout_url`, `upi_id`) |
 | `POST` | `/demo/optimize` | — | Public 24h battery/solar LP demo (20 requests/hour/IP) |
+| `POST` | `/demo/industrial-thermal` | — | Public thermal/chiller LP demo (20 requests/hour/IP) |
 | `POST` | `/billing/webhook` | `BILLING_WEBHOOK_SECRET` | Upgrade a key's plan and monthly quota (admin) |
 | `POST` | `/billing/razorpay-webhook` | `X-Razorpay-Signature` | Automated Razorpay Payment Link upgrade |
 | `POST` | `/billing/upi-request` | — | Submit a manual UPI UTR upgrade request |
+| `POST` | `/b2b/inquiry` | — | Save a Custom B2B Integration inquiry (Firestore or SQLite fallback) |
 | `POST` | `/optimize/24h` | `X-API-Key` | Solve the 24-hour battery schedule |
 | `POST` | `/optimize/ev-fleet` | `X-API-Key` | Minimize EV fleet charging cost under a transformer limit |
+| `POST` | `/optimize/industrial-thermal` | `X-API-Key` | Coupled RC thermal, chiller, solar, and battery LP |
 | `GET` | `/` | — | Live developer portal |
 | `GET` | `/docs` | — | Interactive Swagger UI |
 
@@ -395,6 +423,31 @@ curl -X POST 'http://localhost:8000/billing/upi-request' \
 
 The admin verifies the 12-digit UTR and then calls `POST /billing/webhook` to activate Pro.
 
+### 100% GridAPI-branded B2B cashflow & scannable UPI QR pipeline
+
+Both the **Pro** (₹2,499 / $29/mo) and **Custom B2B Integration** (₹15,000 / $200; 50% upfront = ₹7,500) modals on the developer portal dynamically generate a crisp scannable UPI QR code from `/config`:
+
+```text
+upi://pay?pa=<PRO_UPI_ID>&pn=GridAPI&am=<amount>&cu=INR&tn=GridAPI-B2B-Order
+```
+
+Merchant name (`pn`) is always **GridAPI**, currency is `INR`, and order note is `GridAPI-B2B-Order`. The QR updates automatically with the live amount (Pro ₹2,499; B2B upfront ₹7,500) and is rendered as a high-contrast 200×200 QR inside a white card, with the raw UPI ID and generated URI displayed as fallbacks.
+
+After paying, B2B clients submit their project brief and UTR through the modal. `POST /b2b/inquiry` stores the lead in the `b2b_inquiries` Firestore collection and falls back to the local SQLite `b2b_inquiries` table when Firebase credentials are absent:
+
+```bash
+curl -X POST 'http://localhost:8000/b2b/inquiry' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "company_name": "Acme Energy Pvt Ltd",
+    "contact_email": "ops@acme-energy.example",
+    "use_case": "White-label solar and battery calculator",
+    "utr_reference": "123456789012"
+  }'
+```
+
+The response includes `status: "received"`, a unique `inquiry_id`, and the stored inquiry fields.
+
 ### `GET /config`
 
 Returns the public checkout settings used by the developer portal:
@@ -433,7 +486,29 @@ Set `PRO_CHECKOUT_URL` for Razorpay Checkout and/or `PRO_UPI_ID` for the manual 
 
 **Response:** `summary` contains `baseline_cost` (immediate max-rate charging on arrival), `optimized_cost`, `net_savings`, `savings_percentage`, and peak-load diagnostics. `vehicles[]` contains a 24-value `hourly_charge_kw` array per EV, and `hourly_schedule[]` contains the fleet-wide hour-by-hour grid view. The same summary fields are also exposed at the top level for convenience.
 
-Both optimization endpoints share the same `X-API-Key` authentication, monthly quota check, and atomic usage increment.
+### `POST /optimize/industrial-thermal` request body
+
+| Field | Type | Required | Default | Description |
+| :--- | :--- | :---: | :---: | :--- |
+| `hourly_tariffs_per_kwh` | `float[24]` | ✅ | — | Hourly electricity price (₹/kWh or $/kWh) |
+| `base_load_kw` | `float[24]` | ✅ | — | Non-HVAC base electrical load in kW |
+| `outdoor_temp_c` | `float[24]` | ✅ | — | Hourly outdoor dry-bulb temperature in °C |
+| `solar_kw` | `float[24]` | — | `[0.0] × 24` | Hourly solar PV generation in kW |
+| `indoor_temp_c` | `float` | — | `24.0` | Initial indoor temperature (°C); must be inside comfort band |
+| `thermal_resistance_c_per_kw` | `float` | — | `0.5` | Building envelope RC resistance R (°C/kW) |
+| `thermal_capacitance_kwh_per_c` | `float` | — | `25.0` | Building thermal mass capacitance C (kWh/°C) |
+| `chiller_cop` | `float` | — | `3.0` | Chiller coefficient of performance |
+| `min_temp_c` | `float` | — | `20.0` | Minimum comfortable indoor temperature (°C) |
+| `max_temp_c` | `float` | — | `25.0` | Maximum comfortable indoor temperature (°C) |
+| `max_chiller_power_kw` | `float` | — | `100.0` | Chiller electrical input limit (kW) |
+| `battery_capacity_kwh` | `float` | — | `250.0` | Usable battery capacity (kWh) |
+| `max_battery_power_kw` | `float` | — | `75.0` | Battery charge/discharge power limit (kW) |
+| `initial_soc_kwh` | `float` | — | `0.0` | Starting battery charge (kWh; must not exceed capacity) |
+| `battery_efficiency` | `float` | — | `0.90` | Round-trip battery efficiency (0–1) |
+
+**Response:** top-level `chiller_power_kw[24]`, `indoor_temp_c[24]`, `battery_charge_kw[24]`, `battery_discharge_kw[24]`, `grid_import_kw[24]`, `baseline_cost`, `optimized_cost`, `net_savings`, `percent_savings`, plus `summary` and `hourly_schedule[]`.
+
+Both optimization endpoints share the same `X-API-Key` authentication, monthly quota check, and atomic usage increment. All three production optimization endpoints now share that same metering pipeline.
 
 ### Error responses
 
@@ -442,8 +517,8 @@ Both optimization endpoints share the same `X-API-Key` authentication, monthly q
 | `401` | Missing or invalid `X-API-Key` |
 | `422` | Validation error (arrays must contain exactly 24 values) |
 | `429` | Monthly quota exceeded |
-| `400` | Invalid schedule: initial SoC exceeds capacity, an EV cannot meet its deadline, or the fleet is infeasible under the transformer limit |
-| `500` | Battery solver failed to converge |
+| `400` | Invalid schedule: initial SoC exceeds capacity, initial indoor temp outside bounds, an EV cannot meet its deadline, or thermal/fleet optimization is infeasible |
+| `500` | Optimization solver failed to converge |
 
 ---
 
@@ -475,14 +550,14 @@ pytest
 
 ```text
 grid-api/
-├── main.py              # FastAPI app, 24h battery LP + EV fleet LP
+├── main.py              # FastAPI app, battery LP + EV fleet LP + industrial thermal LP
 ├── db/
-│   └── key_store.py     # API keys, quotas, SQLite/Firestore backends
+│   └── key_store.py     # API keys, quotas, B2B inquiries, SQLite/Firestore backends
 ├── sdk/
 │   └── grid_client.py   # Official Python client (GridClient)
 ├── static/
-│   └── index.html       # Live developer portal
-├── tests/               # API, billing, key-store, and EV fleet tests
+│   └── index.html       # Live developer portal (v0.9.0, thermal tab, UPI QR modals)
+├── tests/               # API, billing, key-store, EV fleet, thermal & B2B tests
 └── requirements.txt
 ```
 

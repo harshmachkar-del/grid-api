@@ -15,6 +15,7 @@ from scipy.optimize import linprog
 from db.key_store import (
     PLAN_QUOTAS,
     create_api_key,
+    create_b2b_inquiry,
     create_upgrade_request,
     get_key_record,
     increment_usage,
@@ -22,12 +23,12 @@ from db.key_store import (
 )
 
 app = FastAPI(
-    title="Grid, Battery & EV Fleet Optimization API",
+    title="GridAPI — Grid, Battery, EV Fleet & Industrial Thermal Optimization",
     description=(
         "24-hour linear programming engines for battery arbitrage, peak shaving, "
-        "and EV fleet smart charging."
+        "EV fleet smart charging, and coupled building/chiller thermal optimization."
     ),
-    version="0.8.0"
+    version="0.9.0"
 )
 
 API_KEY_NAME = "X-API-Key"
@@ -76,6 +77,12 @@ class UpiUpgradeRequest(BaseModel):
     api_key: str = Field(..., min_length=1)
     utr: str = Field(..., pattern=r"^\d{12}$", description="12-digit UPI UTR transaction ID")
     email: EmailStr
+
+class B2bInquiryRequest(BaseModel):
+    company_name: str = Field(..., min_length=1, max_length=200, description="Company or project name")
+    contact_email: EmailStr = Field(..., description="Email address for follow-up")
+    use_case: str = Field(..., min_length=1, max_length=2000, description="Integration scope or project brief")
+    utr_reference: str = Field(..., min_length=1, max_length=64, description="UPI UTR / payment reference")
 
 class OptimizationRequest(BaseModel):
     hourly_tariffs: List[float] = Field(..., min_length=24, max_length=24, description="24 hourly electricity rates (e.g., INR/kWh or USD/kWh)")
@@ -132,6 +139,118 @@ class DemoOptimizationRequest(OptimizationRequest):
         max_length=24,
         description="24 hourly solar generation in kWh (defaults to a sample day)",
     )
+
+
+class IndustrialThermalRequest(BaseModel):
+    """Coupled building/chiller RC thermal inertia + battery + solar LP input."""
+
+    hourly_tariffs_per_kwh: List[float] = Field(
+        ...,
+        min_length=24,
+        max_length=24,
+        description="24 hourly electricity tariffs (e.g., INR/kWh or USD/kWh)",
+    )
+    base_load_kw: List[float] = Field(
+        ...,
+        min_length=24,
+        max_length=24,
+        description="24 hourly non-HVAC base electrical load in kW",
+    )
+    outdoor_temp_c: List[float] = Field(
+        ...,
+        min_length=24,
+        max_length=24,
+        description="24 hourly outdoor dry-bulb temperature in degrees C",
+    )
+    solar_kw: List[float] = Field(
+        default_factory=lambda: [0.0] * 24,
+        min_length=24,
+        max_length=24,
+        description="24 hourly solar PV generation in kW (defaults to zeros)",
+    )
+    indoor_temp_c: float = Field(24.0, description="Initial indoor air temperature in deg C")
+    thermal_resistance_c_per_kw: float = Field(
+        0.5,
+        gt=0,
+        description="Building envelope thermal resistance in deg C per kW of heat gain",
+    )
+    thermal_capacitance_kwh_per_c: float = Field(
+        25.0,
+        gt=0,
+        description="Building thermal mass in kWh per deg C",
+    )
+    chiller_cop: float = Field(3.0, gt=0, description="Chiller coefficient of performance")
+    min_temp_c: float = Field(20.0, description="Minimum comfortable indoor temperature in deg C")
+    max_temp_c: float = Field(25.0, description="Maximum comfortable indoor temperature in deg C")
+    max_chiller_power_kw: float = Field(
+        100.0,
+        gt=0,
+        description="Maximum electrical input power of the chiller in kW",
+    )
+    battery_capacity_kwh: float = Field(250.0, gt=0, description="Usable battery capacity in kWh")
+    max_battery_power_kw: float = Field(
+        75.0,
+        gt=0,
+        description="Maximum battery charge/discharge rate in kW",
+    )
+    initial_soc_kwh: float = Field(
+        0.0,
+        ge=0,
+        description="Starting battery state of charge in kWh (must not exceed capacity)",
+    )
+    battery_efficiency: float = Field(
+        0.90,
+        gt=0,
+        le=1.0,
+        description="Round-trip battery efficiency (0 < eta <= 1.0)",
+    )
+
+
+DEMO_THERMAL_TARIFFS = list(DEMO_HOURLY_TARIFFS)
+DEMO_THERMAL_BASE_LOAD_KW = [
+    70.0, 68.0, 66.0, 65.0, 65.0, 68.0, 85.0, 110.0,
+    140.0, 160.0, 170.0, 165.0, 155.0, 150.0, 150.0, 160.0,
+    180.0, 200.0, 190.0, 170.0, 140.0, 115.0, 95.0, 80.0,
+]
+DEMO_THERMAL_SOLAR_KW = [
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 10.0,
+    25.0, 45.0, 60.0, 70.0, 72.0, 65.0, 50.0, 32.0,
+    15.0, 5.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+]
+DEMO_THERMAL_OUTDOOR_TEMP_C = [
+    24.0, 24.0, 23.0, 23.0, 23.0, 24.0, 25.0, 27.0,
+    29.0, 31.0, 33.0, 34.0, 35.0, 35.0, 34.0, 33.0,
+    32.0, 30.0, 29.0, 28.0, 27.0, 26.0, 25.0, 24.0,
+]
+
+
+class DemoIndustrialThermalRequest(IndustrialThermalRequest):
+    """Public thermal demo payload: every field defaults to a sample industrial day."""
+
+    hourly_tariffs_per_kwh: List[float] = Field(
+        default_factory=lambda: list(DEMO_THERMAL_TARIFFS),
+        min_length=24,
+        max_length=24,
+    )
+    base_load_kw: List[float] = Field(
+        default_factory=lambda: list(DEMO_THERMAL_BASE_LOAD_KW),
+        min_length=24,
+        max_length=24,
+    )
+    outdoor_temp_c: List[float] = Field(
+        default_factory=lambda: list(DEMO_THERMAL_OUTDOOR_TEMP_C),
+        min_length=24,
+        max_length=24,
+    )
+    solar_kw: List[float] = Field(
+        default_factory=lambda: list(DEMO_THERMAL_SOLAR_KW),
+        min_length=24,
+        max_length=24,
+    )
+    battery_capacity_kwh: float = Field(250.0, gt=0)
+    max_battery_power_kw: float = Field(75.0, gt=0)
+    initial_soc_kwh: float = Field(100.0, ge=0)
+    battery_efficiency: float = Field(0.90, gt=0, le=1.0)
 
 
 class EvVehicle(BaseModel):
@@ -223,8 +342,8 @@ def _ev_available_hours(arrival_hour: int, departure_hour: int) -> List[int]:
 def health_check():
     return {
         "status": "online",
-        "engine": "24h-LP-Optimizer + EV-Fleet-LP",
-        "version": "0.8.0",
+        "engine": "24h-LP-Optimizer + EV-Fleet-LP + Industrial-Thermal-LP",
+        "version": "0.9.0",
     }
 
 @app.get("/config")
@@ -398,6 +517,29 @@ def submit_upi_upgrade(req: UpiUpgradeRequest):
         "plan": upgrade_request["plan"],
     }
 
+@app.post("/b2b/inquiry")
+def submit_b2b_inquiry(req: B2bInquiryRequest):
+    """Save a Custom B2B Integration inquiry for the GridAPI team."""
+    inquiry = create_b2b_inquiry(
+        company_name=req.company_name.strip(),
+        contact_email=str(req.contact_email),
+        use_case=req.use_case.strip(),
+        utr_reference=req.utr_reference.strip(),
+    )
+    return {
+        "status": "received",
+        "message": (
+            "B2B integration inquiry received. Our team will confirm your "
+            "upfront UPI payment and schedule a kickoff within one business day."
+        ),
+        "inquiry_id": inquiry["inquiry_id"],
+        "company_name": inquiry["company_name"],
+        "contact_email": inquiry["contact_email"],
+        "use_case": inquiry["use_case"],
+        "utr_reference": inquiry["utr_reference"],
+    }
+
+
 def _solve_24h_schedule(req: OptimizationRequest) -> dict:
     """Solve the 24-hour battery/solar LP and return summary + schedule.
 
@@ -492,6 +634,215 @@ def _solve_24h_schedule(req: OptimizationRequest) -> dict:
     }
 
 
+def _solve_industrial_thermal(req: IndustrialThermalRequest) -> dict:
+    """Solve the coupled RC-thermal, chiller, solar, and battery LP.
+
+    State dynamics for each hour ``t`` follow a first-order resistor-capacitor
+    building model::
+
+        C * (T[t+1] - T[t]) = (T_out[t] - T[t]) / R - COP * chiller_power[t]
+
+    The chiller electrical draw, battery charge/discharge, solar generation, and
+    base load are then coupled through the hourly grid-import balance.
+    """
+    if req.min_temp_c >= req.max_temp_c:
+        raise HTTPException(
+            status_code=400,
+            detail="min_temp_c must be strictly less than max_temp_c.",
+        )
+    if not (req.min_temp_c <= req.indoor_temp_c <= req.max_temp_c):
+        raise HTTPException(
+            status_code=400,
+            detail="Initial indoor temperature must be between min_temp_c and max_temp_c.",
+        )
+    if req.initial_soc_kwh > req.battery_capacity_kwh:
+        raise HTTPException(
+            status_code=400,
+            detail="Initial charge cannot exceed battery capacity.",
+        )
+
+    T = 24
+    tariffs = np.array(req.hourly_tariffs_per_kwh, dtype=float)
+    base_load = np.array(req.base_load_kw, dtype=float)
+    outdoor = np.array(req.outdoor_temp_c, dtype=float)
+    solar = np.array(req.solar_kw, dtype=float)
+
+    resistance = float(req.thermal_resistance_c_per_kw)
+    capacitance = float(req.thermal_capacitance_kwh_per_c)
+    cop = float(req.chiller_cop)
+    eta = float(np.sqrt(req.battery_efficiency))
+
+    # Decision variable layout:
+    #   temps[0..24]      (25) indoor temperature state including end-of-day state
+    #   chiller[0..23]    (24) electrical chiller power in kW
+    #   charge[0..23]     (24) battery charge power in kW
+    #   discharge[0..23]  (24) battery discharge power in kW
+    #   grid[0..23]       (24) grid import in kW
+    temps_off = 0
+    chiller_off = 25
+    charge_off = 49
+    discharge_off = 73
+    grid_off = 97
+    n_vars = 121
+
+    cost = np.zeros(n_vars)
+    cost[grid_off:grid_off + T] = tariffs
+
+    # Thermal RC equality constraints: one per hour transition.
+    A_eq = np.zeros((T, n_vars))
+    b_eq = np.zeros(T)
+    for t in range(T):
+        A_eq[t, temps_off + t] = -1.0 + 1.0 / (capacitance * resistance)
+        A_eq[t, temps_off + t + 1] = 1.0
+        A_eq[t, chiller_off + t] = cop / capacitance
+        b_eq[t] = outdoor[t] / (capacitance * resistance)
+
+    A_ub = []
+    b_ub = []
+    for t in range(T):
+        # Battery upper state-of-charge bound.
+        row_max = np.zeros(n_vars)
+        row_max[charge_off:charge_off + t + 1] = eta
+        row_max[discharge_off:discharge_off + t + 1] = -1.0 / eta
+        A_ub.append(row_max)
+        b_ub.append(req.battery_capacity_kwh - req.initial_soc_kwh)
+
+        # Battery lower state-of-charge bound (never below zero).
+        row_min = np.zeros(n_vars)
+        row_min[charge_off:charge_off + t + 1] = -eta
+        row_min[discharge_off:discharge_off + t + 1] = 1.0 / eta
+        A_ub.append(row_min)
+        b_ub.append(req.initial_soc_kwh)
+
+        # Grid import covers base load + chiller + battery charging - solar.
+        row_grid = np.zeros(n_vars)
+        row_grid[chiller_off + t] = 1.0
+        row_grid[charge_off + t] = 1.0
+        row_grid[discharge_off + t] = -1.0
+        row_grid[grid_off + t] = -1.0
+        A_ub.append(row_grid)
+        b_ub.append(solar[t] - base_load[t])
+
+    bounds = [(req.min_temp_c, req.max_temp_c)] * (T + 1)
+    bounds[temps_off] = (req.indoor_temp_c, req.indoor_temp_c)
+    bounds += [(0.0, req.max_chiller_power_kw)] * T
+    bounds += [(0.0, req.max_battery_power_kw)] * (2 * T)
+    bounds += [(0.0, None)] * T
+
+    res = linprog(
+        cost,
+        A_ub=np.array(A_ub),
+        b_ub=np.array(b_ub),
+        A_eq=A_eq,
+        b_eq=b_eq,
+        bounds=bounds,
+        method="highs",
+    )
+    if not res.success:
+        status = 400 if getattr(res, "status", None) == 2 else 500
+        raise HTTPException(
+            status_code=status,
+            detail=(
+                "Industrial thermal optimization is infeasible. Check chiller "
+                "capacity, temperature bounds, and battery limits."
+            ),
+        )
+
+    sol = res.x
+    temps = sol[temps_off:temps_off + T + 1]
+    chiller = sol[chiller_off:chiller_off + T]
+    charge = sol[charge_off:charge_off + T]
+    discharge = sol[discharge_off:discharge_off + T]
+    grid_import = sol[grid_off:grid_off + T]
+
+    # Baseline: naive thermostat holds the initial indoor temperature with
+    # chiller-only cooling, no thermal pre-cooling, and an idle battery.
+    baseline_heat_gain = (outdoor - req.indoor_temp_c) / resistance
+    baseline_chiller = np.maximum(0.0, baseline_heat_gain / cop)
+    baseline_grid = np.maximum(0.0, base_load + baseline_chiller - solar)
+    baseline_cost = float(np.round(np.sum(tariffs * baseline_grid), 2))
+    optimized_cost = float(np.round(np.sum(tariffs * grid_import), 2))
+    net_savings = float(np.round(baseline_cost - optimized_cost, 2))
+    percent_savings = (
+        float(np.round((net_savings / baseline_cost) * 100.0, 2))
+        if baseline_cost > 0
+        else 0.0
+    )
+
+    chiller_r = np.round(chiller, 2)
+    charge_r = np.round(charge, 2)
+    discharge_r = np.round(discharge, 2)
+    grid_r = np.round(grid_import, 2)
+    temps_r = np.round(temps, 2)
+
+    soc = []
+    current_soc = float(req.initial_soc_kwh)
+    for t in range(T):
+        current_soc = round(
+            current_soc + eta * charge_r[t] - (1.0 / eta) * discharge_r[t], 2
+        )
+        soc.append(current_soc)
+
+    hourly_schedule = [
+        {
+            "hour": t,
+            "tariff": float(tariffs[t]),
+            "outdoor_temp_c": float(outdoor[t]),
+            "indoor_temp_c": float(temps_r[t]),
+            "next_indoor_temp_c": float(temps_r[t + 1]),
+            "base_load_kw": float(base_load[t]),
+            "solar_kw": float(solar[t]),
+            "chiller_power_kw": float(chiller_r[t]),
+            "battery_charge_kw": float(charge_r[t]),
+            "battery_discharge_kw": float(discharge_r[t]),
+            "grid_import_kw": float(grid_r[t]),
+            "battery_soc_kwh": soc[t],
+        }
+        for t in range(T)
+    ]
+
+    summary = {
+        "baseline_cost": baseline_cost,
+        "optimized_cost": optimized_cost,
+        "net_savings": net_savings,
+        "percent_savings": percent_savings,
+        "total_chiller_kwh": float(np.round(chiller_r.sum(), 2)),
+        "peak_grid_import_kw": float(np.round(grid_r.max(), 2)),
+        "peak_chiller_power_kw": float(np.round(chiller_r.max(), 2)),
+        "min_indoor_temp_c": float(np.round(temps[:T].min(), 2)),
+        "max_indoor_temp_c": float(np.round(temps[:T].max(), 2)),
+    }
+
+    return {
+        "summary": summary,
+        "baseline_cost": baseline_cost,
+        "optimized_cost": optimized_cost,
+        "net_savings": net_savings,
+        "percent_savings": percent_savings,
+        "chiller_power_kw": [float(value) for value in chiller_r],
+        "indoor_temp_c": [float(value) for value in temps_r[:T]],
+        "battery_charge_kw": [float(value) for value in charge_r],
+        "battery_discharge_kw": [float(value) for value in discharge_r],
+        "grid_import_kw": [float(value) for value in grid_r],
+        "hourly_schedule": hourly_schedule,
+    }
+
+
+@app.post("/optimize/industrial-thermal")
+def optimize_industrial_thermal(
+    req: IndustrialThermalRequest,
+    record: dict = Security(verify_api_key),
+    api_key: Optional[str] = Security(api_key_header),
+):
+    """Minimize 24h industrial energy cost with coupled thermal inertia + battery."""
+    result = _solve_industrial_thermal(req)
+
+    if api_key and not is_legacy_key(api_key):
+        increment_usage(api_key)
+
+    return result
+
+
 @app.post("/optimize/24h")
 def optimize_24h_schedule(
     req: OptimizationRequest,
@@ -565,6 +916,31 @@ def demo_optimize(
     """Run the battery/solar LP on sample or custom arrays without an API key."""
     remaining = _enforce_demo_rate_limit(_demo_client_ip(request))
     result = _solve_24h_schedule(req)
+
+    response.headers["X-RateLimit-Limit"] = str(DEMO_RATE_LIMIT)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    response.headers["X-RateLimit-Window"] = str(DEMO_RATE_WINDOW_SECONDS)
+
+    return {
+        **result,
+        "demo": True,
+        "rate_limit": {
+            "limit": DEMO_RATE_LIMIT,
+            "remaining": remaining,
+            "window_seconds": DEMO_RATE_WINDOW_SECONDS,
+        },
+    }
+
+
+@app.post("/demo/industrial-thermal")
+def demo_industrial_thermal(
+    req: DemoIndustrialThermalRequest,
+    request: Request,
+    response: Response,
+):
+    """Run the industrial thermal/chiller LP without an API key."""
+    remaining = _enforce_demo_rate_limit(_demo_client_ip(request))
+    result = _solve_industrial_thermal(req)
 
     response.headers["X-RateLimit-Limit"] = str(DEMO_RATE_LIMIT)
     response.headers["X-RateLimit-Remaining"] = str(remaining)

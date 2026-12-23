@@ -70,6 +70,17 @@ def init_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS b2b_inquiries (
+                id TEXT PRIMARY KEY,
+                company_name TEXT NOT NULL,
+                contact_email TEXT NOT NULL,
+                use_case TEXT NOT NULL,
+                utr_reference TEXT NOT NULL,
+                status TEXT DEFAULT 'received',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
         # Migrate databases created before plan tiers existed.
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(api_keys)").fetchall()}
         if "plan" not in columns:
@@ -274,4 +285,82 @@ def get_upgrade_request(request_id: str) -> Optional[Dict[str, Any]]:
         return None
     record = dict(row)
     record["request_id"] = record.pop("id")
+    return record
+
+
+def create_b2b_inquiry(
+    company_name: str,
+    contact_email: str,
+    use_case: str,
+    utr_reference: str,
+) -> Dict[str, Any]:
+    """Store a Custom B2B Integration inquiry for sales follow-up.
+
+    Uses the ``b2b_inquiries`` Firestore collection when Firebase is configured
+    and falls back to the local SQLite database otherwise.
+    """
+    inquiry_id = f"b2b_{secrets.token_hex(8)}"
+    created_at = datetime.now(timezone.utc).isoformat()
+    record = {
+        "inquiry_id": inquiry_id,
+        "company_name": company_name,
+        "contact_email": contact_email,
+        "use_case": use_case,
+        "utr_reference": utr_reference,
+        "status": "received",
+        "created_at": created_at,
+    }
+
+    db = get_firestore_client()
+    if db is not None:
+        db.collection("b2b_inquiries").document(inquiry_id).set({
+            "company_name": company_name,
+            "contact_email": contact_email,
+            "use_case": use_case,
+            "utr_reference": utr_reference,
+            "status": "received",
+            "created_at": created_at,
+        })
+        return record
+
+    conn = get_db_connection()
+    conn.execute(
+        """
+        INSERT INTO b2b_inquiries (id, company_name, contact_email, use_case, utr_reference, status, created_at)
+        VALUES (?, ?, ?, ?, ?, 'received', ?)
+        """,
+        (
+            inquiry_id,
+            company_name,
+            contact_email,
+            use_case,
+            utr_reference,
+            created_at,
+        ),
+    )
+    conn.commit()
+    conn.close()
+    return record
+
+
+def get_b2b_inquiry(inquiry_id: str) -> Optional[Dict[str, Any]]:
+    """Return a stored B2B inquiry, or None when it does not exist."""
+    db = get_firestore_client()
+    if db is not None:
+        doc = db.collection("b2b_inquiries").document(inquiry_id).get()
+        if not doc.exists:
+            return None
+        data = doc.to_dict()
+        data["inquiry_id"] = inquiry_id
+        return data
+
+    conn = get_db_connection()
+    row = conn.execute(
+        "SELECT * FROM b2b_inquiries WHERE id = ?", (inquiry_id,)
+    ).fetchone()
+    conn.close()
+    if not row:
+        return None
+    record = dict(row)
+    record["inquiry_id"] = record.pop("id")
     return record
