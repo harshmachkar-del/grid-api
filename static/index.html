@@ -41,7 +41,7 @@
                 </div>
                 <div>
                     <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">GridAPI</span>
-                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.9.0</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.9.2</span>
                 </div>
             </div>
             <nav class="flex items-center space-x-6 text-sm">
@@ -429,6 +429,72 @@
             </div>
         </section>
 
+        <!-- 1b. Embed Free Solar & Chiller Calculator -->
+        <section id="embed-calculator" class="rounded-3xl bg-dark-card border border-emerald-500/30 p-6 sm:p-8 lg:p-10 shadow-xl shadow-emerald-500/5 space-y-6">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div class="space-y-3 max-w-2xl">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono uppercase tracking-wider">
+                        <span>Free Embeddable Widget</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Embed Free Solar &amp; Chiller Calculator</h2>
+                    <p class="text-sm text-dark-muted">
+                        Drop this lightweight calculator into any solar EPC or commercial energy website with one iframe. Visitors compare Before vs. After daily and annual savings across MSEDCL / Maharashtra Commercial ToD, Standard Commercial ToD, and Industrial Chiller tariff profiles.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <a href="/embed/calculator" target="_blank" rel="noopener"
+                        class="px-4 py-2.5 rounded-xl bg-dark-border hover:bg-gray-800 text-white text-xs font-bold transition border border-gray-700 flex items-center space-x-2">
+                        <span>Open Calculator</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                    <button type="button" onclick="copyEmbedCode()"
+                        class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-xs font-bold transition shadow-lg shadow-emerald-500/20 flex items-center space-x-2">
+                        <i class="fa-solid fa-copy"></i>
+                        <span id="copy-embed-text">Copy &lt;iframe&gt; Embed Code</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-5 gap-6 items-start">
+                <div class="xl:col-span-3 rounded-2xl bg-dark-bg border border-dark-border p-3 sm:p-4">
+                    <div class="flex items-center justify-between gap-3 mb-3 px-1">
+                        <div class="flex items-center space-x-2 text-xs font-mono text-dark-muted">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span>Live iframe preview &bull; GET /embed/calculator</span>
+                        </div>
+                        <span class="text-[10px] font-mono text-emerald-400 uppercase tracking-wider">Mobile ready</span>
+                    </div>
+                    <iframe id="embed-calculator-preview" src="/embed/calculator"
+                        title="GridAPI Embeddable Solar, Battery &amp; Chiller Savings Calculator"
+                        loading="lazy"
+                        class="w-full h-[720px] sm:h-[680px] rounded-xl bg-[#080d17] border border-dark-border"></iframe>
+                </div>
+
+                <div class="xl:col-span-2 space-y-4">
+                    <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-white">One-line iframe embed</h3>
+                            <span class="text-[10px] font-mono text-cyan-400 uppercase tracking-wider">Copy &amp; paste</span>
+                        </div>
+                        <pre class="rounded-xl bg-black/30 border border-dark-border p-3 overflow-x-auto text-[10px] sm:text-[11px] leading-relaxed text-emerald-200 font-mono"><code id="embed-code-snippet">&lt;iframe src="https://onrender.com/embed/calculator" title="GridAPI Solar, Battery &amp; Chiller Savings Calculator" width="100%" height="760" style="border:0;border-radius:16px;" loading="lazy"&gt;&lt;/iframe&gt;</code></pre>
+                        <button type="button" onclick="copyEmbedCode()"
+                            class="w-full py-2.5 rounded-xl bg-dark-border hover:bg-gray-800 text-white text-xs font-bold transition border border-gray-700 flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-copy text-emerald-400"></i>
+                            <span id="copy-embed-text-secondary">Copy &lt;iframe&gt; Embed Code</span>
+                        </button>
+                    </div>
+                    <ul class="space-y-2 text-xs text-gray-300">
+                        <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span>Self-contained HTML widget &mdash; no external scripts or dependencies</span></li>
+                        <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span>Supports &#8377; INR and $ USD pricing with 24-hour LP optimization</span></li>
+                        <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span>100% GridAPI-branded with a white-label B2B upgrade path</span></li>
+                    </ul>
+                    <p class="text-[11px] text-dark-muted">
+                        Live endpoint: <a href="/embed/calculator" class="font-mono text-cyan-400 hover:text-cyan-300">GET /embed/calculator</a> &bull; Production portal: <a href="https://onrender.com" class="font-mono text-emerald-400 hover:text-emerald-300" target="_blank" rel="noopener">https://onrender.com</a>
+                    </p>
+                </div>
+            </div>
+        </section>
+
         <!-- Optimization Engines Showcase -->
         <section id="engines" class="space-y-6">
             <div class="text-center max-w-2xl mx-auto space-y-3">
@@ -665,17 +731,17 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 max-w-7xl mx-auto">
                 <!-- Free Plan -->
-                <div class="rounded-2xl bg-dark-bg border border-dark-border p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                <div data-price="₹0 / $0/mo" class="rounded-2xl bg-dark-bg border border-dark-border p-6 sm:p-7 flex flex-col justify-between space-y-6">
                     <div class="space-y-4">
                         <div class="flex items-center justify-between">
                             <h3 class="text-xl font-bold text-white">Free</h3>
                             <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-gray-500/10 border border-gray-500/20 text-gray-300">Starter</span>
                         </div>
-                        <div class="flex items-end space-x-1">
-                            <span class="text-4xl font-extrabold text-white font-mono">$0</span>
-                            <span class="text-sm text-dark-muted mb-1">/mo</span>
+                        <div class="flex flex-wrap items-end gap-x-1 gap-y-0.5">
+                            <span class="text-3xl font-extrabold text-white font-mono">₹0 / $0</span>
+                            <span class="text-sm text-dark-muted mb-0.5">/mo</span>
                         </div>
                         <p class="text-sm text-dark-muted">Everything you need to build and test your first battery optimization workflows.</p>
                         <ul class="space-y-2 text-sm text-gray-300">
@@ -690,19 +756,19 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                     </a>
                 </div>
 
-                <!-- Pro Plan -->
-                <div class="relative rounded-2xl bg-gradient-to-b from-emerald-500/10 to-cyan-500/5 border border-emerald-500/40 p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-lg shadow-emerald-500/10">
-                    <div class="absolute -top-3 right-6">
+                <!-- Pro API Plan -->
+                <div data-price="₹4,999 / $59/mo" class="relative rounded-2xl bg-gradient-to-b from-emerald-500/10 to-cyan-500/5 border border-emerald-500/40 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-lg shadow-emerald-500/10">
+                    <div class="absolute -top-3 right-5">
                         <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500 text-gray-950 font-bold">Most popular</span>
                     </div>
                     <div class="space-y-4">
                         <div class="flex items-center justify-between">
-                            <h3 class="text-xl font-bold text-white">Pro</h3>
+                            <h3 class="text-xl font-bold text-white">Pro API</h3>
                             <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">50&times; quota</span>
                         </div>
-                        <div class="flex items-end space-x-1">
-                            <span class="text-4xl font-extrabold text-white font-mono">$29</span>
-                            <span class="text-sm text-dark-muted mb-1">/mo</span>
+                        <div class="flex flex-wrap items-end gap-x-1 gap-y-0.5">
+                            <span class="text-3xl font-extrabold text-white font-mono">₹4,999 / $59</span>
+                            <span class="text-sm text-dark-muted mb-0.5">/mo</span>
                         </div>
                         <p class="text-sm text-dark-muted">For production workloads that need headroom for fleets, VPPs, and microgrids.</p>
                         <ul class="space-y-2 text-sm text-gray-300">
@@ -713,14 +779,14 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                         </ul>
                     </div>
                     <button type="button" onclick="openUpgradeModal()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-sm font-bold transition shadow-lg shadow-emerald-500/20 flex items-center justify-center space-x-2">
-                        <span>Upgrade to Pro (50,000 calls/mo)</span>
+                        <span>Upgrade to Pro API</span>
                         <i class="fa-solid fa-arrow-up-right-dots"></i>
                     </button>
                 </div>
 
                 <!-- Custom B2B Integration -->
-                <div class="relative rounded-2xl bg-gradient-to-b from-cyan-500/10 to-indigo-500/5 border border-cyan-500/40 p-6 sm:p-8 flex flex-col justify-between space-y-6 shadow-lg shadow-cyan-500/10">
-                    <div class="absolute -top-3 right-6">
+                <div data-price="₹35,000 / $450 one-time" class="relative rounded-2xl bg-gradient-to-b from-cyan-500/10 to-indigo-500/5 border border-cyan-500/40 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-lg shadow-cyan-500/10">
+                    <div class="absolute -top-3 right-5">
                         <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-cyan-500 text-gray-950 font-bold">Done for you</span>
                     </div>
                     <div class="space-y-4">
@@ -729,21 +795,48 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                             <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">One-time</span>
                         </div>
                         <div class="flex flex-wrap items-end gap-x-2 gap-y-1">
-                            <span class="text-4xl font-extrabold text-white font-mono">₹15,000</span>
-                            <span class="text-lg text-cyan-300 font-mono mb-1">/ $200</span>
-                            <span class="text-sm text-dark-muted mb-1">one-time</span>
+                            <span class="text-3xl font-extrabold text-white font-mono">₹35,000 / $450</span>
+                            <span class="text-sm text-dark-muted mb-0.5">one-time</span>
                         </div>
                         <p class="text-sm text-dark-muted">We build and ship the integration for your product or site — not just an API key.</p>
                         <ul class="space-y-2 text-sm text-gray-300">
                             <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>Custom white-label solar / EV tariff calculator</span></li>
                             <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>Home Assistant integration</span></li>
                             <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>Dedicated API setup &amp; deployment</span></li>
-                            <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>50% upfront via UPI, balance on delivery</span></li>
+                            <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>50% upfront via UPI (₹17,500), balance on delivery</span></li>
                         </ul>
                     </div>
                     <button type="button" onclick="openB2bModal()" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-gray-950 text-sm font-bold transition shadow-lg shadow-cyan-500/20 flex items-center justify-center space-x-2">
-                        <span>Start B2B Project (50% upfront)</span>
+                        <span>Start B2B Project (₹17,500 upfront)</span>
                         <i class="fa-solid fa-handshake"></i>
+                    </button>
+                </div>
+
+                <!-- Enterprise Multi-Site License -->
+                <div data-price="₹95,000 / $1,150/mo" class="relative rounded-2xl bg-gradient-to-b from-amber-500/10 to-orange-500/5 border border-amber-500/40 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-lg shadow-amber-500/10">
+                    <div class="absolute -top-3 right-5">
+                        <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-amber-400 text-gray-950 font-bold">Enterprise</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xl font-bold text-white">Enterprise Multi-Site License</h3>
+                            <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300">Unlimited</span>
+                        </div>
+                        <div class="flex flex-wrap items-end gap-x-1 gap-y-0.5">
+                            <span class="text-3xl font-extrabold text-white font-mono">₹95,000 / $1,150</span>
+                            <span class="text-sm text-dark-muted mb-0.5">/mo</span>
+                        </div>
+                        <p class="text-sm text-dark-muted">Multi-site rollout for energy companies, EPCs, and enterprise portfolios.</p>
+                        <ul class="space-y-2 text-sm text-gray-300">
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-amber-400"></i><span><strong class="text-white">Unlimited</strong> calls + SLA</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-amber-400"></i><span>Multi-site / multi-tenant access</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-amber-400"></i><span>Priority support &amp; onboarding</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-amber-400"></i><span>Custom deployment options</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="openB2bModal()" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 text-sm font-bold transition shadow-lg shadow-amber-500/20 flex items-center justify-center space-x-2">
+                        <span>Talk to Enterprise Sales</span>
+                        <i class="fa-solid fa-building"></i>
                     </button>
                 </div>
             </div>
@@ -863,7 +956,7 @@ except Exception as e:
             <div class="flex items-start justify-between gap-4">
                 <div class="space-y-1">
                     <h3 class="text-xl font-bold text-white">Upgrade to Pro</h3>
-                    <p class="text-xs text-dark-muted">50,000 optimization calls per month for <strong class="text-white">₹2,499 / $29/mo</strong>.</p>
+                    <p class="text-xs text-dark-muted">50,000 optimization calls per month for <strong class="text-white">₹4,999 / $59/mo</strong>.</p>
                 </div>
                 <button type="button" onclick="closeUpgradeModal()" class="text-dark-muted hover:text-white transition" aria-label="Close upgrade dialog">
                     <i class="fa-solid fa-xmark text-lg"></i>
@@ -906,14 +999,14 @@ except Exception as e:
                         </button>
                     </div>
                     <p class="text-xs text-dark-muted">
-                        Amount: <strong class="text-white">₹2,499 / $29</strong> per month. Pay, then submit your 12-digit UPI UTR below.
+                        Amount: <strong id="pro-upi-amount" class="text-white">₹4,999 / $59</strong> per month. Pay, then submit your 12-digit UPI UTR below.
                     </p>
                 </div>
 
                 <div class="rounded-xl bg-dark-bg border border-cyan-500/20 p-4 flex flex-col sm:flex-row items-center gap-4">
                     <div id="upi-qr" class="upi-qr bg-white p-2.5 rounded-xl shrink-0 w-[220px] h-[220px] flex items-center justify-center"></div>
                     <div class="space-y-2 text-center sm:text-left min-w-0">
-                        <div class="text-xs font-mono uppercase tracking-wider text-cyan-400">Scan &amp; pay ₹2,499 via UPI</div>
+                        <div class="text-xs font-mono uppercase tracking-wider text-cyan-400">Scan &amp; pay <span id="pro-qr-amount-label">₹4,999</span> via UPI</div>
                         <p class="text-xs text-dark-muted">Works with GPay, PhonePe, Paytm, and every UPI app. The QR is generated dynamically with your exact amount pre-filled.</p>
                         <div id="upi-qr-uri" class="text-[10px] font-mono text-dark-muted break-all"></div>
                         <p class="text-[10px] text-dark-muted">Merchant: <span class="text-white font-mono">GridAPI</span> &bull; Order note: <span class="text-white font-mono">GridAPI-B2B-Order</span></p>
@@ -989,17 +1082,17 @@ except Exception as e:
                     <span class="text-xs font-mono text-dark-muted">One-time</span>
                 </div>
                 <div class="flex flex-wrap items-end gap-x-2 gap-y-1">
-                    <span class="text-3xl font-extrabold text-white font-mono">₹15,000</span>
-                    <span class="text-base text-cyan-300 font-mono mb-0.5">/ $200</span>
+                    <span class="text-3xl font-extrabold text-white font-mono">₹35,000</span>
+                    <span class="text-base text-cyan-300 font-mono mb-0.5">/ $450</span>
                 </div>
                 <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
                     <div class="rounded-lg bg-cyan-500/10 border border-cyan-500/20 px-3 py-2">
                         <div class="font-mono uppercase tracking-wider text-cyan-300 text-[10px]">50% upfront</div>
-                        <div class="text-white font-mono mt-0.5">₹7,500 / $100</div>
+                        <div class="text-white font-mono mt-0.5">₹17,500 / $225</div>
                     </div>
                     <div class="rounded-lg bg-dark-card border border-dark-border px-3 py-2">
                         <div class="font-mono uppercase tracking-wider text-dark-muted text-[10px]">Balance on delivery</div>
-                        <div class="text-white font-mono mt-0.5">₹7,500 / $100</div>
+                        <div class="text-white font-mono mt-0.5">₹17,500 / $225</div>
                     </div>
                 </div>
             </div>
@@ -1017,15 +1110,15 @@ except Exception as e:
                     </button>
                 </div>
                 <p class="text-xs text-dark-muted">
-                    Pay <strong class="text-white">₹7,500 / $100</strong> upfront, then share your UTR and project brief. We start immediately and collect the balance when the integration ships.
+                    Pay <strong class="text-white">₹17,500 / $225</strong> upfront, then share your UTR and project brief. We start immediately and collect the balance when the integration ships.
                 </p>
             </div>
 
             <div class="rounded-xl bg-dark-bg border border-cyan-500/20 p-4 flex flex-col sm:flex-row items-center gap-4">
                 <div id="b2b-qr" class="upi-qr bg-white p-2.5 rounded-xl shrink-0 w-[220px] h-[220px] flex items-center justify-center"></div>
                 <div class="space-y-2 text-center sm:text-left min-w-0">
-                    <div class="text-xs font-mono uppercase tracking-wider text-cyan-400">Scan &amp; pay ₹7,500 upfront</div>
-                    <p class="text-xs text-dark-muted">Custom B2B Integration total is ₹15,000 / $200. This QR pre-fills the 50% upfront milestone in your UPI app.</p>
+                    <div class="text-xs font-mono uppercase tracking-wider text-cyan-400">Scan &amp; pay <span id="b2b-qr-amount-label">₹17,500</span> upfront</div>
+                    <p class="text-xs text-dark-muted">Custom B2B Integration total is ₹35,000 / $450. This QR pre-fills the 50% upfront milestone (₹17,500) in your UPI app.</p>
                     <div id="b2b-qr-uri" class="text-[10px] font-mono text-dark-muted break-all"></div>
                     <p class="text-[10px] text-dark-muted">Merchant: <span class="text-white font-mono">GridAPI</span> &bull; Order note: <span class="text-white font-mono">GridAPI-B2B-Order</span></p>
                 </div>
@@ -1176,8 +1269,12 @@ except Exception as e:
             }
         });
 
-        // 3. Hybrid Pro upgrade: Razorpay checkout + manual UPI fallback
+        // 3. Hybrid Pro API upgrade: Razorpay checkout + manual UPI fallback
         let billingConfig = null;
+        const PRO_UPI_AMOUNT = '4999';
+        const B2B_UPFRONT_UPI_AMOUNT = '17500';
+        const PRO_UPI_LABEL = '₹4,999 / $59';
+        const B2B_UPFRONT_UPI_LABEL = '₹17,500 / $225';
 
         async function loadBillingConfig() {
             if (billingConfig) return billingConfig;
@@ -1194,7 +1291,7 @@ except Exception as e:
 
         // Builds the GridAPI UPI deep link:
         // upi://pay?pa=<PRO_UPI_ID>&pn=GridAPI&am=<amount>&cu=INR&tn=GridAPI-B2B-Order
-        // Pro QR uses am=2499; B2B upfront QR uses am=7500 (50% of ₹15,000 / $200).
+        // Pro API QR uses am=4999; B2B upfront QR uses am=17500 (50% of ₹35,000 / $450).
         function buildUpiUri(upiId, amount, note) {
             return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=GridAPI&am=${encodeURIComponent(amount)}&cu=INR&tn=${encodeURIComponent(note)}`;
         }
@@ -1241,10 +1338,12 @@ except Exception as e:
 
             if (upiId) {
                 document.getElementById('upi-id-value').textContent = upiId;
+                document.getElementById('pro-upi-amount').textContent = PRO_UPI_LABEL;
+                document.getElementById('pro-qr-amount-label').textContent = '₹4,999';
                 renderUpiQr(
                     'upi-qr',
                     'upi-qr-uri',
-                    buildUpiUri(upiId, '2499', 'GridAPI-B2B-Order')
+                    buildUpiUri(upiId, PRO_UPI_AMOUNT, 'GridAPI-B2B-Order')
                 );
                 upiSection.classList.remove('hidden');
             } else if (!checkoutUrl) {
@@ -1624,10 +1723,12 @@ except Exception as e:
             const upiId = (config.upi_id || '').trim();
             if (upiId) {
                 upiEl.textContent = upiId;
+                const amountLabel = document.getElementById('b2b-qr-amount-label');
+                if (amountLabel) amountLabel.textContent = '₹17,500';
                 renderUpiQr(
                     'b2b-qr',
                     'b2b-qr-uri',
-                    buildUpiUri(upiId, '7500', 'GridAPI-B2B-Order')
+                    buildUpiUri(upiId, B2B_UPFRONT_UPI_AMOUNT, 'GridAPI-B2B-Order')
                 );
             } else {
                 upiEl.textContent = 'Not configured';
@@ -1704,6 +1805,50 @@ except Exception as e:
         document.getElementById('b2b-modal').addEventListener('click', (e) => {
             if (e.target.id === 'b2b-modal') closeB2bModal();
         });
+
+        // Copy Embeddable Calculator iframe code
+        const EMBED_BUTTON_LABEL = 'Copy <iframe> Embed Code';
+        const EMBED_CODE_FALLBACK = '<iframe src="https://onrender.com/embed/calculator" title="GridAPI Solar, Battery & Chiller Savings Calculator" width="100%" height="760" style="border:0;border-radius:16px;" loading="lazy"></iframe>';
+
+        function copyEmbedCode() {
+            const codeEl = document.getElementById('embed-code-snippet');
+            const codeText = codeEl ? codeEl.textContent.trim() : EMBED_CODE_FALLBACK;
+            const labels = [
+                document.getElementById('copy-embed-text'),
+                document.getElementById('copy-embed-text-secondary')
+            ].filter(Boolean);
+
+            const showCopied = () => {
+                labels.forEach((label) => { label.textContent = 'Copied Embed Code!'; });
+                setTimeout(() => {
+                    labels.forEach((label) => { label.textContent = EMBED_BUTTON_LABEL; });
+                }, 2000);
+            };
+
+            const fallbackCopy = () => {
+                const textarea = document.createElement('textarea');
+                textarea.value = codeText;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showCopied();
+                } catch (err) {
+                    console.error('Unable to copy embed code.', err);
+                } finally {
+                    document.body.removeChild(textarea);
+                }
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(codeText).then(showCopied).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+        }
 
         // Copy SDK Code
         function copySdkCode() {

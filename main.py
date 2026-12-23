@@ -28,7 +28,7 @@ app = FastAPI(
         "24-hour linear programming engines for battery arbitrage, peak shaving, "
         "EV fleet smart charging, and coupled building/chiller thermal optimization."
     ),
-    version="0.9.0"
+    version="0.9.2"
 )
 
 API_KEY_NAME = "X-API-Key"
@@ -343,7 +343,7 @@ def health_check():
     return {
         "status": "online",
         "engine": "24h-LP-Optimizer + EV-Fleet-LP + Industrial-Thermal-LP",
-        "version": "0.9.0",
+        "version": "0.9.2",
     }
 
 @app.get("/config")
@@ -361,6 +361,19 @@ def serve_developer_portal():
         with open(portal_path, "r", encoding="utf-8") as f:
             return f.read()
     return "<h3>Developer Portal HTML not found.</h3>"
+
+@app.get("/embed/calculator", response_class=HTMLResponse)
+def serve_embed_calculator():
+    """Serve the self-contained iframe widget for solar/battery/chiller savings."""
+    embed_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "static",
+        "embed_calculator.html",
+    )
+    if os.path.exists(embed_path):
+        with open(embed_path, "r", encoding="utf-8") as f:
+            return f.read()
+    return "<h3>Embeddable calculator HTML not found.</h3>"
 
 @app.post("/keys/generate")
 def generate_key(req: KeyGenerationRequest):

@@ -12,7 +12,7 @@ def test_health_check():
     assert data["status"] == "online"
     assert "EV-Fleet-LP" in data["engine"]
     assert "Industrial-Thermal-LP" in data["engine"]
-    assert data["version"] == "0.9.0"
+    assert data["version"] == "0.9.2"
 
 
 def test_root_serves_developer_portal():

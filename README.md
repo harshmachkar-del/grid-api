@@ -5,14 +5,14 @@
 **Battery arbitrage, solar self-consumption, peak shaving, EV fleet smart charging, and coupled industrial HVAC/chiller pre-cooling — solved optimally in a single API call.**
 
 [![Live API](https://img.shields.io/badge/Live_API-online-2ea44f?style=flat-square&logo=render&logoColor=white)](https://grid-api-3n0j.onrender.com)
-[![Version](https://img.shields.io/badge/GridAPI-v0.9.0-10b981?style=flat-square)](https://grid-api-3n0j.onrender.com/health)
+[![Version](https://img.shields.io/badge/GridAPI-v0.9.2-10b981?style=flat-square)](https://grid-api-3n0j.onrender.com/health)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 ### [🚀 Launch the Live Developer Portal](https://grid-api-3n0j.onrender.com) &nbsp;·&nbsp; [📘 Interactive Swagger Docs](https://grid-api-3n0j.onrender.com/docs)
 
-*Current release: **v0.9.0** — adds the Industrial Thermal & HVAC MILP Physics Engine and a 100% GridAPI-branded B2B cashflow pipeline with scannable UPI QR codes. Free tier: **1,000 optimization calls/month**. Pro: **50,000 calls/month for $29/mo**. Need a white-label calculator, Home Assistant integration, or dedicated deployment? **Custom B2B integration: ₹15,000 / $200 one-time** (50% upfront via UPI). No credit card to start — generate a free key with one request, then upgrade in the portal when you need more headroom.*
+*Current release: **v0.9.2** — adds an Embeddable Solar, Battery & Chiller Savings Calculator (`GET /embed/calculator`) for solar EPC and commercial energy websites, plus upgraded self-serve and B2B pricing tiers. Free tier: **1,000 optimization calls/month**. Pro API: **50,000 calls/month for ₹4,999 / $59/mo**. Need a white-label calculator, Home Assistant integration, or dedicated deployment? **Custom B2B integration: ₹35,000 / $450 one-time** (50% upfront = ₹17,500 via UPI). **Enterprise Multi-Site License: ₹95,000 / $1,150/mo** with unlimited calls + SLA. No credit card to start — generate a free key with one request, then upgrade in the portal when you need more headroom.*
 
 </div>
 
@@ -48,7 +48,7 @@ subject to  energy_needed[vehicle] delivered inside its arrival/departure window
             Σ EV_charge[vehicle][t] ≤ transformer_limit_kw for every hour t
 ```
 
-The v0.9.0 engine adds a third coupled optimization problem: **industrial HVAC and chiller pre-cooling with building thermal inertia**. Send outdoor temperature, RC building parameters, chiller COP, base load, solar generation, battery capacity, and hourly tariffs. The LP co-optimizes chiller power, indoor temperature, battery charge/discharge, and grid imports over 24 hours:
+The engine includes a third coupled optimization problem: **industrial HVAC and chiller pre-cooling with building thermal inertia**. Send outdoor temperature, RC building parameters, chiller COP, base load, solar generation, battery capacity, and hourly tariffs. The LP co-optimizes chiller power, indoor temperature, battery charge/discharge, and grid imports over 24 hours:
 
 ```text
 minimize    Σ tariff[t] × grid_import[t]
@@ -142,7 +142,7 @@ client = GridClient(api_key="gk_live_YOUR_API_KEY")
 print(client.health_check())
 ```
 
-The distribution is published on PyPI as **`gridapi-engine`** (v0.9.0) and imports as **`gridapi`**. The repo-local `sdk.grid_client` import path remains supported for backward compatibility.
+The distribution is published on PyPI as **`gridapi-engine`** (v0.9.2) and imports as **`gridapi`**. The repo-local `sdk.grid_client` import path remains supported for backward compatibility.
 
 ### 1. Get a free API key
 
@@ -365,11 +365,24 @@ Every field is optional; an empty JSON body runs the built-in industrial sample 
 
 ---
 
+## Embed Free Solar & Chiller Calculator
+
+`GET /embed/calculator` serves a lightweight, mobile-friendly, self-contained HTML widget designed to embed cleanly inside an iframe on any solar EPC or commercial energy website. Visitors select **₹ INR** or **$ USD**, a preset tariff profile (**MSEDCL / Maharashtra Commercial ToD**, **Standard Commercial ToD**, or **Industrial Chiller**), solar kW, battery kWh, and daily load. Clicking **Calculate Exact Savings** calls `POST /demo/optimize` or `POST /demo/industrial-thermal` and displays Before vs. After daily and annual savings with a "Powered by GridAPI" link and a Custom B2B Setup (₹35,000) call to action.
+
+```html
+<iframe src="https://onrender.com/embed/calculator" title="GridAPI Solar, Battery & Chiller Savings Calculator" width="100%" height="760" style="border:0;border-radius:16px;" loading="lazy"></iframe>
+```
+
+The developer portal also includes an **Embed Free Solar & Chiller Calculator** section with a live iframe preview and a one-click copy button for the embed code.
+
+---
+
 ## API reference
 
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/health` | — | Service status, engine list, and v0.9.0 version |
+| `GET` | `/health` | — | Service status, engine list, and v0.9.2 version |
+| `GET` | `/embed/calculator` | — | Self-contained embeddable solar, battery & chiller savings calculator widget |
 | `POST` | `/keys/generate` | — | Create a free key (1,000 calls/month) |
 | `GET` | `/keys/usage` | `X-API-Key` | Plan, usage count, quota, and remaining calls |
 | `GET` | `/config` | — | Public billing settings (`pro_checkout_url`, `upi_id`) |
@@ -389,11 +402,12 @@ Every field is optional; an empty JSON body runs the built-in industrial sample 
 
 | Plan | Price | Monthly calls |
 | :--- | ---: | ---: |
-| Free | $0/mo | 1,000 |
-| Pro | $29/mo | 50,000 |
-| Custom B2B Integration | ₹15,000 / $200 one-time | Custom scope |
+| Free | ₹0 / $0/mo | 1,000 |
+| Pro API | ₹4,999 / $59/mo | 50,000 |
+| Custom B2B Integration | ₹35,000 / $450 one-time | Custom scope |
+| Enterprise Multi-Site License | ₹95,000 / $1,150/mo | Unlimited + SLA |
 
-**Custom B2B Integration** covers a white-label solar/EV tariff calculator, Home Assistant integration, or dedicated API setup. Billing is **50% upfront via UPI** (₹7,500 / $100) with the balance due on delivery.
+**Custom B2B Integration** covers a white-label solar/EV tariff calculator, Home Assistant integration, or dedicated API setup. Billing is **50% upfront via UPI** (₹17,500 / $225) with the balance due on delivery. The **Enterprise Multi-Site License** includes unlimited calls and an SLA for multi-site portfolios.
 
 ### `POST /billing/webhook`
 
@@ -440,13 +454,13 @@ The admin verifies the 12-digit UTR and then calls `POST /billing/webhook` to ac
 
 ### 100% GridAPI-branded B2B cashflow & scannable UPI QR pipeline
 
-Both the **Pro** (₹2,499 / $29/mo) and **Custom B2B Integration** (₹15,000 / $200; 50% upfront = ₹7,500) modals on the developer portal dynamically generate a crisp scannable UPI QR code from `/config`:
+Both the **Pro API** (₹4,999 / $59/mo) and **Custom B2B Integration** (₹35,000 / $450; 50% upfront = ₹17,500) modals on the developer portal dynamically generate a crisp scannable UPI QR code from `/config`:
 
 ```text
 upi://pay?pa=<PRO_UPI_ID>&pn=GridAPI&am=<amount>&cu=INR&tn=GridAPI-B2B-Order
 ```
 
-Merchant name (`pn`) is always **GridAPI**, currency is `INR`, and order note is `GridAPI-B2B-Order`. The QR updates automatically with the live amount (Pro ₹2,499; B2B upfront ₹7,500) and is rendered as a high-contrast 200×200 QR inside a white card, with the raw UPI ID and generated URI displayed as fallbacks.
+Merchant name (`pn`) is always **GridAPI**, currency is `INR`, and order note is `GridAPI-B2B-Order`. The QR updates automatically with the live amount (Pro API ₹4,999; B2B upfront ₹17,500) and is rendered as a high-contrast 200×200 QR inside a white card, with the raw UPI ID and generated URI displayed as fallbacks.
 
 After paying, B2B clients submit their project brief and UTR through the modal. `POST /b2b/inquiry` stores the lead in the `b2b_inquiries` Firestore collection and falls back to the local SQLite `b2b_inquiries` table when Firebase credentials are absent:
 
@@ -471,7 +485,7 @@ Returns the public checkout settings used by the developer portal:
 { "pro_checkout_url": "https://rzp.io/l/...", "upi_id": "gridapi@upi" }
 ```
 
-Set `PRO_CHECKOUT_URL` for Razorpay Checkout and/or `PRO_UPI_ID` for the manual UPI fallback. Pro is **₹2,499 / $29 per month**.
+Set `PRO_CHECKOUT_URL` for Razorpay Checkout and/or `PRO_UPI_ID` for the manual UPI fallback. Pro API is **₹4,999 / $59 per month**.
 
 ### `POST /optimize/24h` request body
 
@@ -566,7 +580,7 @@ pytest
 ```text
 grid-api/
 ├── main.py              # FastAPI app, battery LP + EV fleet LP + industrial thermal LP
-├── pyproject.toml       # PyPI package metadata (gridapi-engine v0.9.0, imports as gridapi)
+├── pyproject.toml       # PyPI package metadata (gridapi-engine v0.9.2, imports as gridapi)
 ├── gridapi/
 │   ├── __init__.py      # Public SDK exports: GridClient, GridClientError, __version__
 │   └── client.py        # Official GridClient implementation
@@ -575,7 +589,8 @@ grid-api/
 ├── sdk/
 │   └── grid_client.py   # Backward-compatible re-export of gridapi.GridClient
 ├── static/
-│   └── index.html       # Live developer portal (v0.9.0, thermal tab, UPI QR modals)
+│   ├── index.html       # Live developer portal (v0.9.2, thermal tab, UPI QR modals, embed section)
+│   └── embed_calculator.html # Self-contained iframe widget served at GET /embed/calculator
 ├── tests/               # API, billing, key-store, EV fleet, thermal, B2B & package tests
 └── requirements.txt
 ```

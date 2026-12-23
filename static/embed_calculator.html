@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>GridAPI — Solar, Battery &amp; Chiller Savings Calculator</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #080d17;
+            --card: #101827;
+            --card-soft: #0c1422;
+            --border: #223048;
+            --text: #f3f7fb;
+            --muted: #91a2b8;
+            --emerald: #34d399;
+            --cyan: #22d3ee;
+            --danger: #fb7185;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            color: var(--text);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.45;
+        }
+
+        body {
+            padding: 10px;
+        }
+
+        .widget {
+            width: 100%;
+            max-width: 760px;
+            margin: 0 auto;
+            background:
+                radial-gradient(700px 220px at 92% -10%, rgba(34, 211, 238, 0.13), transparent 65%),
+                radial-gradient(600px 240px at 0% 110%, rgba(52, 211, 153, 0.12), transparent 65%),
+                var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 18px;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, var(--emerald), var(--cyan));
+            color: #03110f;
+            font-size: 20px;
+            box-shadow: 0 8px 22px rgba(52, 211, 153, 0.22);
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #6ee7b7, #67e8f9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .brand-sub {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .field.wide {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        select, input, button {
+            font: inherit;
+        }
+
+        select, input {
+            width: 100%;
+            min-height: 42px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            padding: 9px 11px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12);
+        }
+
+        .calculate-btn {
+            grid-column: 1 / -1;
+            min-height: 46px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(90deg, var(--cyan), var(--emerald));
+            color: #04110f;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .calculate-btn:hover:not(:disabled) {
+            filter: brightness(1.07);
+            transform: translateY(-1px);
+        }
+
+        .calculate-btn:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        .error {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(251, 113, 133, 0.3);
+            background: rgba(251, 113, 133, 0.1);
+            color: var(--danger);
+            font-size: 12px;
+        }
+
+        .results {
+            margin-top: 16px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .metric {
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--card-soft);
+            padding: 13px;
+            min-width: 0;
+        }
+
+        .metric.after {
+            border-color: rgba(34, 211, 238, 0.3);
+            background: rgba(34, 211, 238, 0.06);
+        }
+
+        .metric.savings {
+            border-color: rgba(52, 211, 153, 0.38);
+            background: rgba(52, 211, 153, 0.09);
+        }
+
+        .metric-title {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .metric.after .metric-title { color: #67e8f9; }
+        .metric.savings .metric-title { color: #6ee7b7; }
+
+        .metric-value {
+            margin-top: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: clamp(17px, 4vw, 24px);
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .metric.after .metric-value { color: #67e8f9; }
+        .metric.savings .metric-value { color: var(--emerald); }
+
+        .metric-sub {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 5px;
+            padding-top: 5px;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+            color: var(--muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 10px;
+        }
+
+        .metric-sub strong {
+            color: #d8e3f0;
+            font-weight: 600;
+            text-align: right;
+        }
+
+        .result-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 6px 14px;
+            color: var(--muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 10px;
+            padding: 0 2px;
+        }
+
+        .result-meta strong { color: var(--emerald); }
+
+        .footer {
+            margin-top: 16px;
+            padding-top: 13px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .powered {
+            align-self: flex-start;
+            color: var(--muted);
+            font-size: 11px;
+            text-decoration: none;
+        }
+
+        .powered:hover { color: var(--emerald); }
+
+        .b2b-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 11px;
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            background: rgba(34, 211, 238, 0.1);
+            color: #cffafe;
+            padding: 11px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .b2b-btn:hover {
+            background: rgba(34, 211, 238, 0.17);
+            border-color: rgba(34, 211, 238, 0.6);
+        }
+
+        [hidden] { display: none !important; }
+
+        @media (max-width: 560px) {
+            body { padding: 0; }
+            .widget { border-radius: 0; border-left: 0; border-right: 0; padding: 14px; }
+            form { grid-template-columns: 1fr; }
+            .cards { grid-template-columns: 1fr; }
+            .metric { display: grid; grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <main class="widget">
+        <header class="brand">
+            <div class="brand-mark" aria-hidden="true">⚡</div>
+            <div>
+                <div class="brand-name">GridAPI</div>
+                <div class="brand-sub">Solar, Battery &amp; Chiller Savings Calculator</div>
+            </div>
+        </header>
+
+        <form id="calculator-form" novalidate>
+            <div class="field">
+                <label for="currency">Currency</label>
+                <select id="currency">
+                    <option value="INR">₹ INR</option>
+                    <option value="USD">$ USD</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="tariff-profile">Tariff Profile</label>
+                <select id="tariff-profile">
+                    <option value="msedcl">MSEDCL / Maharashtra Commercial ToD</option>
+                    <option value="commercial">Standard Commercial ToD</option>
+                    <option value="industrial">Industrial Chiller</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="solar-kw">Solar Capacity (kW)</label>
+                <input id="solar-kw" type="number" min="0" max="100000" step="1" value="100" inputmode="decimal">
+            </div>
+
+            <div class="field">
+                <label for="battery-kwh">Battery Capacity (kWh)</label>
+                <input id="battery-kwh" type="number" min="0" max="100000" step="1" value="200" inputmode="decimal">
+            </div>
+
+            <div class="field wide">
+                <label for="daily-load">Daily Load (kWh / day)</label>
+                <input id="daily-load" type="number" min="1" max="10000000" step="1" value="600" inputmode="decimal">
+            </div>
+
+            <button id="calculate-btn" class="calculate-btn" type="submit">Calculate Exact Savings</button>
+        </form>
+
+        <div id="calculator-error" class="error" role="alert" hidden></div>
+
+        <section id="results" class="results" aria-live="polite" hidden>
+            <div class="cards">
+                <div class="metric before">
+                    <div class="metric-title">Before</div>
+                    <div id="before-daily" class="metric-value">—</div>
+                    <div class="metric-sub"><span>Daily cost</span><strong id="before-annual">—</strong></div>
+                </div>
+                <div class="metric after">
+                    <div class="metric-title">After</div>
+                    <div id="after-daily" class="metric-value">—</div>
+                    <div class="metric-sub"><span>Daily cost</span><strong id="after-annual">—</strong></div>
+                </div>
+                <div class="metric savings">
+                    <div class="metric-title">You Save</div>
+                    <div id="savings-daily" class="metric-value">—</div>
+                    <div class="metric-sub"><span>Daily savings</span><strong id="savings-annual">—</strong></div>
+                </div>
+            </div>
+            <div class="result-meta">
+                <span>Annual figures use 365 days</span>
+                <span id="result-meta-detail">GridAPI LP optimized</span>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <a class="powered" href="https://onrender.com" target="_blank" rel="noopener">Powered by GridAPI</a>
+            <a class="b2b-btn" href="https://onrender.com" target="_blank" rel="noopener">Want this white-labeled for your company? Book Custom B2B Setup (₹35,000)</a>
+        </footer>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // All tariff values are stored in INR/kWh and converted to USD on selection.
+            const INR_PER_USD = 83;
+            const SOLAR_PROFILE = [
+                0, 0, 0, 0, 0, 0, 0.02, 0.10, 0.25, 0.45, 0.65, 0.80,
+                0.85, 0.80, 0.65, 0.45, 0.25, 0.10, 0.02, 0, 0, 0, 0, 0
+            ];
+            const LOAD_PROFILE = [
+                0.022, 0.020, 0.019, 0.018, 0.018, 0.020, 0.028, 0.040,
+                0.052, 0.058, 0.060, 0.058, 0.056, 0.055, 0.055, 0.058,
+                0.064, 0.070, 0.068, 0.060, 0.050, 0.040, 0.032, 0.026
+            ];
+            const LOAD_PROFILE_TOTAL = LOAD_PROFILE.reduce((sum, value) => sum + value, 0);
+            const OUTDOOR_TEMP_C = [
+                24, 24, 23, 23, 23, 24, 25, 27,
+                29, 31, 33, 34, 35, 35, 34, 33,
+                32, 30, 29, 28, 27, 26, 25, 24
+            ];
+
+            const TARIFF_PROFILES = {
+                msedcl: {
+                    name: 'MSEDCL / Maharashtra Commercial ToD',
+                    mode: 'battery',
+                    tariffsInr: [
+                        5.50, 5.50, 5.50, 5.50, 5.50, 5.50, 6.50, 7.50,
+                        8.50, 9.50, 10.50, 9.50, 8.50, 8.00, 8.00, 8.50,
+                        9.50, 11.00, 12.00, 11.00, 9.00, 7.50, 6.50, 5.80
+                    ]
+                },
+                commercial: {
+                    name: 'Standard Commercial ToD',
+                    mode: 'battery',
+                    tariffsInr: [
+                        6.00, 6.00, 6.00, 6.00, 6.00, 6.00, 6.80, 7.50,
+                        8.50, 9.50, 10.50, 10.00, 9.00, 8.50, 8.50, 9.00,
+                        10.00, 11.00, 11.50, 10.50, 9.00, 7.80, 7.00, 6.30
+                    ]
+                },
+                industrial: {
+                    name: 'Industrial Chiller',
+                    mode: 'thermal',
+                    tariffsInr: [
+                        5.80, 5.80, 5.80, 5.80, 5.80, 5.80, 6.50, 7.50,
+                        8.80, 9.80, 10.80, 10.20, 9.00, 8.80, 8.80, 9.20,
+                        10.20, 11.20, 11.80, 10.80, 9.20, 8.00, 7.00, 6.20
+                    ]
+                }
+            };
+
+            const form = document.getElementById('calculator-form');
+            const calculateBtn = document.getElementById('calculate-btn');
+            const errorBox = document.getElementById('calculator-error');
+            const resultsSection = document.getElementById('results');
+            const metaDetail = document.getElementById('result-meta-detail');
+
+            function numberValue(id, fallback) {
+                const value = Number(document.getElementById(id).value);
+                return Number.isFinite(value) ? value : fallback;
+            }
+
+            function currencyFormatter(currency) {
+                return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+                    style: 'currency',
+                    currency: currency,
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function scaledTariffs(profile, currency) {
+                if (currency === 'INR') return profile.tariffsInr.slice();
+                return profile.tariffsInr.map((value) => Number((value / INR_PER_USD).toFixed(4)));
+            }
+
+            function buildLoadKwh(dailyLoad) {
+                return LOAD_PROFILE.map((weight) => Number(((dailyLoad * weight) / LOAD_PROFILE_TOTAL).toFixed(3)));
+            }
+
+            function buildSolarKwh(solarKw) {
+                return SOLAR_PROFILE.map((factor) => Number((solarKw * factor).toFixed(3)));
+            }
+
+            function buildPayload(profileKey, currency, solarKw, batteryKwh, dailyLoad) {
+                const profile = TARIFF_PROFILES[profileKey];
+                const tariffs = scaledTariffs(profile, currency);
+                const loadKwh = buildLoadKwh(dailyLoad);
+                const solarKwh = buildSolarKwh(solarKw);
+                const usableBattery = Math.max(0.1, batteryKwh);
+                const initialSoc = Number((usableBattery * 0.2).toFixed(2));
+
+                if (profile.mode === 'thermal') {
+                    const peakLoadKw = Math.max(...loadKwh);
+                    return {
+                        endpoint: '/demo/industrial-thermal',
+                        body: {
+                            hourly_tariffs_per_kwh: tariffs,
+                            base_load_kw: loadKwh,
+                            outdoor_temp_c: OUTDOOR_TEMP_C,
+                            solar_kw: solarKwh,
+                            indoor_temp_c: 24.0,
+                            thermal_resistance_c_per_kw: 0.5,
+                            thermal_capacitance_kwh_per_c: 25.0,
+                            chiller_cop: 3.0,
+                            min_temp_c: 20.0,
+                            max_temp_c: 25.0,
+                            max_chiller_power_kw: Number(Math.max(10, peakLoadKw * 1.5).toFixed(2)),
+                            battery_capacity_kwh: usableBattery,
+                            max_battery_power_kw: Number(Math.max(0.1, usableBattery * 0.3).toFixed(2)),
+                            initial_soc_kwh: initialSoc,
+                            battery_efficiency: 0.90
+                        }
+                    };
+                }
+
+                return {
+                    endpoint: '/demo/optimize',
+                    body: {
+                        hourly_tariffs: tariffs,
+                        hourly_load_kwh: loadKwh,
+                        hourly_solar_kwh: solarKwh,
+                        battery_capacity_kwh: usableBattery,
+                        max_power_kw: Number(Math.max(0.1, usableBattery * 0.25).toFixed(2)),
+                        initial_soc_kwh: initialSoc,
+                        efficiency: 0.90
+                    }
+                };
+            }
+
+            function renderResults(summary, currency, profileName) {
+                const money = currencyFormatter(currency);
+                const baseline = Number(summary.baseline_cost || 0);
+                const optimized = Number(summary.optimized_cost || 0);
+                const savings = Number(summary.net_savings || (baseline - optimized));
+                const savingsPct = Number(
+                    summary.percent_savings !== undefined
+                        ? summary.percent_savings
+                        : (summary.savings_percentage || 0)
+                );
+
+                document.getElementById('before-daily').textContent = money.format(baseline);
+                document.getElementById('before-annual').textContent = money.format(baseline * 365) + ' / yr';
+                document.getElementById('after-daily').textContent = money.format(optimized);
+                document.getElementById('after-annual').textContent = money.format(optimized * 365) + ' / yr';
+                document.getElementById('savings-daily').textContent = money.format(savings);
+                document.getElementById('savings-annual').textContent = money.format(savings * 365) + ' / yr';
+                metaDetail.textContent = `${profileName} • ${savingsPct.toFixed(1)}% lower bill • GridAPI LP optimized`;
+                resultsSection.hidden = false;
+            }
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                errorBox.hidden = true;
+
+                const currency = document.getElementById('currency').value;
+                const profileKey = document.getElementById('tariff-profile').value;
+                const profile = TARIFF_PROFILES[profileKey] || TARIFF_PROFILES.msedcl;
+                const solarKw = numberValue('solar-kw', 0);
+                const batteryKwh = numberValue('battery-kwh', 0);
+                const dailyLoad = numberValue('daily-load', 0);
+
+                if (solarKw < 0 || batteryKwh < 0) {
+                    errorBox.textContent = 'Solar capacity and battery capacity cannot be negative.';
+                    errorBox.hidden = false;
+                    return;
+                }
+                if (!(dailyLoad > 0)) {
+                    errorBox.textContent = 'Enter a daily load greater than 0 kWh.';
+                    errorBox.hidden = false;
+                    return;
+                }
+
+                const request = buildPayload(profileKey, currency, solarKw, batteryKwh, dailyLoad);
+                calculateBtn.disabled = true;
+                calculateBtn.textContent = 'Calculating...';
+
+                try {
+                    const response = await fetch(request.endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(request.body)
+                    });
+
+                    let data = {};
+                    try { data = await response.json(); } catch (_) {}
+
+                    if (!response.ok) {
+                        const detail = data.detail;
+                        const message = Array.isArray(detail)
+                            ? detail.map((item) => item.msg).join('; ')
+                            : (detail || 'Unable to calculate savings right now. Please try again.');
+                        throw new Error(message);
+                    }
+
+                    renderResults(data.summary || data, currency, profile.name);
+                } catch (error) {
+                    errorBox.textContent = error.message || 'Unable to calculate savings right now.';
+                    errorBox.hidden = false;
+                } finally {
+                    calculateBtn.disabled = false;
+                    calculateBtn.textContent = 'Calculate Exact Savings';
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

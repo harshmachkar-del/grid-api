@@ -125,9 +125,13 @@ def test_homepage_has_branded_upi_qr_pipeline_and_b2b_inquiry_form():
     assert "pn=GridAPI" in body
     assert "cu=INR" in body
     assert "GridAPI-B2B-Order" in body
-    assert "₹2,499" in body
-    assert "₹15,000" in body
-    assert "₹7,500" in body
+    assert "₹4,999" in body
+    assert "₹35,000" in body
+    assert "₹17,500" in body
+    assert "₹95,000" in body
+    assert "$59" in body
+    assert "$450" in body
+    assert "$1,150" in body
 
     # Custom B2B inquiry form is wired to POST /b2b/inquiry.
     assert 'id="b2b-form"' in body
@@ -136,6 +140,6 @@ def test_homepage_has_branded_upi_qr_pipeline_and_b2b_inquiry_form():
         assert field in body or field.replace("_", "-") in body
     assert "Send B2B Inquiry" in body
 
-    # Branding and v0.9.0 badge stay intact.
+    # Branding and v0.9.2 badge stay intact.
     assert "GridAPI" in body
-    assert "v0.9.0" in body
+    assert "v0.9.2" in body

@@ -140,6 +140,6 @@ def test_landing_page_exposes_simulator_and_b2b_tier():
     assert "Run Live Optimization" in body
     assert 'id="demo-chart"' in body
     assert "Custom B2B Integration" in body
-    assert "₹15,000" in body
-    assert "$200" in body
+    assert "₹35,000" in body
+    assert "$450" in body
     assert "50% upfront via UPI" in body

@@ -259,7 +259,7 @@ def test_industrial_thermal_rejects_invalid_scenarios():
 
 def test_landing_page_exposes_thermal_simulator_tab_and_v090_branding():
     body = client.get("/").text
-    assert "v0.9.0" in body
+    assert "v0.9.2" in body
     assert "Live Industrial Thermal &amp; Chiller Simulator" in body
     assert 'id="sim-tab-thermal"' in body
     assert 'id="tab-panel-thermal"' in body

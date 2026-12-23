@@ -5,7 +5,7 @@ from gridapi import GridClient, GridClientError
 
 
 def test_gridapi_package_exports_client_and_version():
-    assert gridapi.__version__ == "0.9.0"
+    assert gridapi.__version__ == "0.9.2"
     assert gridapi.GridClient is GridClient
     assert gridapi.GridClientError is GridClientError
 
@@ -31,7 +31,7 @@ def test_pyproject_packages_gridapi_engine_v090():
     pyproject = root / "pyproject.toml"
     text = pyproject.read_text(encoding="utf-8")
     assert 'name = "gridapi-engine"' in text
-    assert 'version = "0.9.0"' in text
+    assert 'version = "0.9.2"' in text
     assert 'include = ["gridapi*"]' in text
 
     readme = (root / "README.md").read_text(encoding="utf-8")
