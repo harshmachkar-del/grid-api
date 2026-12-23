@@ -370,7 +370,7 @@ Every field is optional; an empty JSON body runs the built-in industrial sample 
 `GET /embed/calculator` serves a lightweight, mobile-friendly, self-contained HTML widget designed to embed cleanly inside an iframe on any solar EPC or commercial energy website. Visitors select **₹ INR** or **$ USD**, a preset tariff profile (**MSEDCL / Maharashtra Commercial ToD**, **Standard Commercial ToD**, or **Industrial Chiller**), solar kW, battery kWh, and daily load. Clicking **Calculate Exact Savings** calls `POST /demo/optimize` or `POST /demo/industrial-thermal` and displays Before vs. After daily and annual savings with a "Powered by GridAPI" link and a Custom B2B Setup (₹35,000) call to action.
 
 ```html
-<iframe src="https://onrender.com/embed/calculator" title="GridAPI Solar, Battery & Chiller Savings Calculator" width="100%" height="760" style="border:0;border-radius:16px;" loading="lazy"></iframe>
+<iframe src="https://grid-api-3n0j.onrender.com/embed/calculator" title="GridAPI Solar, Battery & Chiller Savings Calculator" width="100%" height="760" style="border:0;border-radius:16px;" loading="lazy"></iframe>
 ```
 
 The developer portal also includes an **Embed Free Solar & Chiller Calculator** section with a live iframe preview and a one-click copy button for the embed code.

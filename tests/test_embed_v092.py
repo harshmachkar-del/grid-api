@@ -49,7 +49,7 @@ def test_embed_calculator_serves_self_contained_branded_widget():
 
     # GridAPI branding and B2B upgrade links.
     assert "Powered by GridAPI" in body
-    assert 'href="https://onrender.com"' in body
+    assert 'href="https://grid-api-3n0j.onrender.com"' in body
     assert "Want this white-labeled for your company? Book Custom B2B Setup (₹35,000)" in body
 
 
@@ -78,8 +78,8 @@ def test_portal_has_embed_section_with_live_iframe_preview_and_copy_button():
     assert 'id="embed-calculator-preview"' in body
     assert 'src="/embed/calculator"' in body
     assert "Copy <iframe> Embed Code" in body
-    assert 'href="https://onrender.com"' in body
-    assert "https://onrender.com/embed/calculator" in body
+    assert 'href="https://grid-api-3n0j.onrender.com"' in body
+    assert "https://grid-api-3n0j.onrender.com/embed/calculator" in body
     assert "function copyEmbedCode()" in body
 
 
