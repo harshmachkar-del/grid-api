@@ -1,0 +1,34 @@
+from pathlib import Path
+
+import gridapi
+from gridapi import GridClient, GridClientError
+
+
+def test_gridapi_package_exports_client_and_version():
+    assert gridapi.__version__ == "0.9.0"
+    assert gridapi.GridClient is GridClient
+    assert gridapi.GridClientError is GridClientError
+
+    client = GridClient(base_url="https://example.test/", api_key="gk_live_test")
+    assert client.base_url == "https://example.test"
+    assert client.session.headers["X-API-Key"] == "gk_live_test"
+    assert hasattr(client, "optimize_24h")
+    assert hasattr(client, "optimize_ev_fleet")
+    assert hasattr(client, "optimize_industrial_thermal")
+    assert hasattr(client, "submit_b2b_inquiry")
+
+
+def test_sdk_grid_client_remains_backward_compatible():
+    from sdk.grid_client import GridClient as LegacyGridClient
+    from sdk.grid_client import GridClientError as LegacyGridClientError
+
+    assert LegacyGridClient is GridClient
+    assert LegacyGridClientError is GridClientError
+
+
+def test_pyproject_packages_gridapi_v090():
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8")
+    assert 'name = "gridapi"' in text
+    assert 'version = "0.9.0"' in text
+    assert 'include = ["gridapi*"]' in text
