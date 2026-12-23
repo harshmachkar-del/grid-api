@@ -2,7 +2,7 @@ from fastapi import Body, FastAPI, HTTPException, Header, Security, Request, Res
 from fastapi.responses import HTMLResponse
 from fastapi.security import APIKeyHeader
 from fastapi.testclient import TestClient
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, model_validator
 from typing import Dict, List, Optional
 import hashlib
 import hmac
@@ -28,7 +28,7 @@ app = FastAPI(
         "24-hour linear programming engines for battery arbitrage, peak shaving, "
         "EV fleet smart charging, and coupled building/chiller thermal optimization."
     ),
-    version="0.9.2"
+    version="1.0.0"
 )
 
 API_KEY_NAME = "X-API-Key"
@@ -253,6 +253,192 @@ class DemoIndustrialThermalRequest(IndustrialThermalRequest):
     battery_efficiency: float = Field(0.90, gt=0, le=1.0)
 
 
+# --- Multi-scenario stochastic weather/load uncertainty -------------------
+# Each scenario carries its own weighted weather, load, solar, and tariff
+# profile. The first-stage battery charge/discharge and chiller power schedule
+# is shared across every scenario, while indoor temperature and grid import
+# are second-stage recourse variables solved jointly by one HiGHS LP.
+DEMO_STOCHASTIC_CLEAR_SKY_LOAD_KW = list(DEMO_THERMAL_BASE_LOAD_KW)
+DEMO_STOCHASTIC_CLEAR_SKY_SOLAR_KW = list(DEMO_THERMAL_SOLAR_KW)
+DEMO_STOCHASTIC_CLEAR_SKY_OUTDOOR_TEMP_C = list(DEMO_THERMAL_OUTDOOR_TEMP_C)
+
+DEMO_STOCHASTIC_CLOUD_LOAD_KW = [
+    round(value * 1.04, 2) for value in DEMO_THERMAL_BASE_LOAD_KW
+]
+DEMO_STOCHASTIC_CLOUD_SOLAR_KW = [
+    round(value * (0.45 if 11 <= hour <= 17 else 1.0), 2)
+    for hour, value in enumerate(DEMO_THERMAL_SOLAR_KW)
+]
+DEMO_STOCHASTIC_CLOUD_OUTDOOR_TEMP_C = [
+    round(value + 0.5, 2) for value in DEMO_THERMAL_OUTDOOR_TEMP_C
+]
+
+DEMO_STOCHASTIC_HEATWAVE_LOAD_KW = [
+    round(value * (1.22 if 11 <= hour <= 19 else 1.10), 2)
+    for hour, value in enumerate(DEMO_THERMAL_BASE_LOAD_KW)
+]
+DEMO_STOCHASTIC_HEATWAVE_SOLAR_KW = [
+    round(value * 0.92, 2) for value in DEMO_THERMAL_SOLAR_KW
+]
+DEMO_STOCHASTIC_HEATWAVE_OUTDOOR_TEMP_C = [
+    round(value + 3.5, 2) for value in DEMO_THERMAL_OUTDOOR_TEMP_C
+]
+
+DEMO_STOCHASTIC_SCENARIOS = [
+    {
+        "name": "Clear Sky",
+        "weight": 0.40,
+        "hourly_tariffs": list(DEMO_HOURLY_TARIFFS),
+        "base_load_kw": list(DEMO_STOCHASTIC_CLEAR_SKY_LOAD_KW),
+        "outdoor_temp_c": list(DEMO_STOCHASTIC_CLEAR_SKY_OUTDOOR_TEMP_C),
+        "solar_kw": list(DEMO_STOCHASTIC_CLEAR_SKY_SOLAR_KW),
+    },
+    {
+        "name": "Afternoon Cloud Cover",
+        "weight": 0.30,
+        "hourly_tariffs": list(DEMO_HOURLY_TARIFFS),
+        "base_load_kw": list(DEMO_STOCHASTIC_CLOUD_LOAD_KW),
+        "outdoor_temp_c": list(DEMO_STOCHASTIC_CLOUD_OUTDOOR_TEMP_C),
+        "solar_kw": list(DEMO_STOCHASTIC_CLOUD_SOLAR_KW),
+    },
+    {
+        "name": "Heatwave Peak Load",
+        "weight": 0.30,
+        "hourly_tariffs": list(DEMO_HOURLY_TARIFFS),
+        "base_load_kw": list(DEMO_STOCHASTIC_HEATWAVE_LOAD_KW),
+        "outdoor_temp_c": list(DEMO_STOCHASTIC_HEATWAVE_OUTDOOR_TEMP_C),
+        "solar_kw": list(DEMO_STOCHASTIC_HEATWAVE_SOLAR_KW),
+    },
+]
+
+_STOCHASTIC_SCENARIO_ALIASES = {
+    "hourly_tariffs_per_kwh": "hourly_tariffs",
+    "electricity_tariffs": "hourly_tariffs",
+    "tariffs": "hourly_tariffs",
+    "hourly_load_kwh": "base_load_kw",
+    "load_kw": "base_load_kw",
+    "load_kwh": "base_load_kw",
+    "hourly_solar_kwh": "solar_kw",
+    "solar_kwh": "solar_kw",
+    "outdoor_temperature_c": "outdoor_temp_c",
+    "temperature_c": "outdoor_temp_c",
+    "temp_c": "outdoor_temp_c",
+    "scenario": "name",
+    "label": "name",
+    "probability": "weight",
+    "prob": "weight",
+}
+
+_STOCHASTIC_REQUEST_ALIASES = {
+    "hourly_tariffs": "hourly_tariffs_per_kwh",
+    "hourly_tariffs_per_kwh": "hourly_tariffs_per_kwh",
+    "electricity_tariffs": "hourly_tariffs_per_kwh",
+    "tariffs": "hourly_tariffs_per_kwh",
+    "hourly_load_kwh": "base_load_kw",
+    "load_kw": "base_load_kw",
+    "load_kwh": "base_load_kw",
+    "hourly_solar_kwh": "solar_kw",
+    "solar_kwh": "solar_kw",
+    "outdoor_temperature_c": "outdoor_temp_c",
+    "temperature_c": "outdoor_temp_c",
+    "temp_c": "outdoor_temp_c",
+    "max_battery_power_kw": "max_power_kw",
+    "battery_efficiency": "efficiency",
+    "peak_demand_penalty": "worst_case_peak_penalty",
+    "peak_penalty": "worst_case_peak_penalty",
+    "peak_penalty_per_kw": "worst_case_peak_penalty",
+    "demand_charge_per_kw": "worst_case_peak_penalty",
+}
+
+
+def _apply_alias_map(data: Dict, alias_map: Dict[str, str]) -> Dict:
+    if not isinstance(data, dict):
+        return data
+    normalized = dict(data)
+    for alias, canonical in alias_map.items():
+        if alias in normalized and canonical not in normalized:
+            normalized[canonical] = normalized[alias]
+    return normalized
+
+
+class StochasticScenario(BaseModel):
+    """One weighted weather/load/tariff realization."""
+
+    name: Optional[str] = Field(None, description="Human-readable scenario label")
+    weight: Optional[float] = Field(None, gt=0, description="Scenario probability weight")
+    hourly_tariffs: Optional[List[float]] = Field(
+        None, min_length=24, max_length=24, description="24 hourly electricity rates"
+    )
+    base_load_kw: Optional[List[float]] = Field(
+        None, min_length=24, max_length=24, description="24 hourly base electrical load in kW"
+    )
+    outdoor_temp_c: Optional[List[float]] = Field(
+        None, min_length=24, max_length=24, description="24 hourly outdoor dry-bulb temperature in C"
+    )
+    solar_kw: Optional[List[float]] = Field(
+        None, min_length=24, max_length=24, description="24 hourly solar PV generation in kW"
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_scenario_aliases(cls, data):
+        return _apply_alias_map(data, _STOCHASTIC_SCENARIO_ALIASES)
+
+
+class StochasticOptimizationRequest(BaseModel):
+    """Shared first-stage battery/chiller dispatch across weighted scenarios."""
+
+    scenarios: List[StochasticScenario] = Field(
+        ...,
+        min_length=1,
+        max_length=20,
+        description="Weather/load scenarios with optional weights (normalized to 1.0)",
+    )
+    # Optional site-wide fallback profiles used by scenarios that omit arrays.
+    hourly_tariffs_per_kwh: Optional[List[float]] = Field(
+        None, min_length=24, max_length=24
+    )
+    base_load_kw: Optional[List[float]] = Field(None, min_length=24, max_length=24)
+    outdoor_temp_c: Optional[List[float]] = Field(None, min_length=24, max_length=24)
+    solar_kw: Optional[List[float]] = Field(None, min_length=24, max_length=24)
+
+    indoor_temp_c: float = Field(24.0, description="Initial indoor air temperature in C")
+    thermal_resistance_c_per_kw: float = Field(0.5, gt=0)
+    thermal_capacitance_kwh_per_c: float = Field(25.0, gt=0)
+    chiller_cop: float = Field(3.0, gt=0)
+    min_temp_c: float = Field(20.0)
+    max_temp_c: float = Field(25.0)
+    max_chiller_power_kw: float = Field(100.0, gt=0)
+    battery_capacity_kwh: float = Field(250.0, gt=0)
+    max_power_kw: float = Field(75.0, gt=0)
+    initial_soc_kwh: float = Field(100.0, ge=0)
+    efficiency: float = Field(0.90, gt=0, le=1.0)
+    worst_case_peak_penalty: float = Field(
+        0.5,
+        ge=0,
+        description="Penalty in currency per kW applied to the worst-case peak grid demand",
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalize_request_aliases(cls, data):
+        return _apply_alias_map(data, _STOCHASTIC_REQUEST_ALIASES)
+
+
+def _default_demo_stochastic_scenarios() -> List[StochasticScenario]:
+    return [StochasticScenario(**scenario) for scenario in DEMO_STOCHASTIC_SCENARIOS]
+
+
+class DemoStochasticRequest(StochasticOptimizationRequest):
+    """Public stochastic demo: all fields optional with three sample scenarios."""
+
+    scenarios: List[StochasticScenario] = Field(
+        default_factory=_default_demo_stochastic_scenarios,
+        min_length=1,
+        max_length=20,
+    )
+
+
 class EvVehicle(BaseModel):
     vehicle_id: str = Field(..., min_length=1, max_length=64, description="Unique vehicle or charger identifier")
     energy_needed_kwh: float = Field(..., gt=0, description="Energy required before departure in kWh")
@@ -342,8 +528,8 @@ def _ev_available_hours(arrival_hour: int, departure_hour: int) -> List[int]:
 def health_check():
     return {
         "status": "online",
-        "engine": "24h-LP-Optimizer + EV-Fleet-LP + Industrial-Thermal-LP",
-        "version": "0.9.2",
+        "engine": "24h-LP-Optimizer + EV-Fleet-LP + Industrial-Thermal-LP + Stochastic-MultiScenario-LP",
+        "version": "1.0.0",
     }
 
 @app.get("/config")
@@ -841,6 +1027,633 @@ def _solve_industrial_thermal(req: IndustrialThermalRequest) -> dict:
     }
 
 
+def _resolve_stochastic_scenarios(req: StochasticOptimizationRequest) -> List[dict]:
+    """Merge scenario profiles with site-wide fallback arrays and normalize weights."""
+    if not req.scenarios:
+        raise HTTPException(status_code=400, detail="At least one scenario is required.")
+
+    raw_weights = [scenario.weight for scenario in req.scenarios]
+    if all(weight is None for weight in raw_weights):
+        weights = [1.0] * len(req.scenarios)
+    else:
+        weights = [1.0 if weight is None else float(weight) for weight in raw_weights]
+    weight_sum = float(sum(weights))
+    if weight_sum <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Scenario weights must sum to a positive value.",
+        )
+    weights = [weight / weight_sum for weight in weights]
+
+    resolved: List[dict] = []
+    for index, scenario in enumerate(req.scenarios):
+        name = (scenario.name or f"Scenario {index + 1}").strip() or f"Scenario {index + 1}"
+        tariff_values = (
+            scenario.hourly_tariffs
+            if scenario.hourly_tariffs is not None
+            else req.hourly_tariffs_per_kwh
+        )
+        load_values = (
+            scenario.base_load_kw
+            if scenario.base_load_kw is not None
+            else req.base_load_kw
+        )
+        outdoor_values = (
+            scenario.outdoor_temp_c
+            if scenario.outdoor_temp_c is not None
+            else req.outdoor_temp_c
+        )
+        solar_values = (
+            scenario.solar_kw
+            if scenario.solar_kw is not None
+            else (req.solar_kw if req.solar_kw is not None else [0.0] * 24)
+        )
+        missing = []
+        if tariff_values is None:
+            missing.append("hourly_tariffs")
+        if load_values is None:
+            missing.append("base_load_kw")
+        if outdoor_values is None:
+            missing.append("outdoor_temp_c")
+        if missing:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Scenario '{name}' is missing required 24-hour profiles: "
+                    + ", ".join(missing)
+                    + "."
+                ),
+            )
+        tariffs = np.asarray(tariff_values, dtype=float)
+        load = np.asarray(load_values, dtype=float)
+        outdoor = np.asarray(outdoor_values, dtype=float)
+        solar = np.asarray(solar_values, dtype=float)
+        if any(array.shape != (24,) for array in (tariffs, load, outdoor, solar)):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Scenario '{name}' profiles must each contain exactly 24 values.",
+            )
+        resolved.append(
+            {
+                "name": name,
+                "weight": float(weights[index]),
+                "tariffs": tariffs,
+                "base_load": load,
+                "outdoor": outdoor,
+                "solar": solar,
+            }
+        )
+    return resolved
+
+
+def _solve_stochastic_lp(
+    scenarios: List[dict],
+    req: StochasticOptimizationRequest,
+    peak_penalty: float,
+) -> dict:
+    """Solve one shared first-stage battery/chiller schedule across scenarios."""
+    T = 24
+    scenario_count = len(scenarios)
+    tariffs = [scenario["tariffs"] for scenario in scenarios]
+    base_loads = [scenario["base_load"] for scenario in scenarios]
+    outdoors = [scenario["outdoor"] for scenario in scenarios]
+    solars = [scenario["solar"] for scenario in scenarios]
+    weights = [scenario["weight"] for scenario in scenarios]
+
+    chiller_off = 0
+    charge_off = T
+    discharge_off = 2 * T
+    scenario_offsets = []
+    cursor = 3 * T
+    for _ in range(scenario_count):
+        temps_off = cursor
+        grid_off = temps_off + T + 1
+        scenario_offsets.append((temps_off, grid_off))
+        cursor = grid_off + T
+    peak_off = cursor
+    n_vars = peak_off + 1
+
+    cost = np.zeros(n_vars)
+    for s in range(scenario_count):
+        _, grid_off = scenario_offsets[s]
+        cost[grid_off:grid_off + T] = weights[s] * tariffs[s]
+    cost[peak_off] = float(peak_penalty)
+
+    resistance = float(req.thermal_resistance_c_per_kw)
+    capacitance = float(req.thermal_capacitance_kwh_per_c)
+    cop = float(req.chiller_cop)
+    eta = float(np.sqrt(req.efficiency))
+
+    A_eq = np.zeros((scenario_count * T, n_vars))
+    b_eq = np.zeros(scenario_count * T)
+    eq_row = 0
+    for s in range(scenario_count):
+        temps_off, _ = scenario_offsets[s]
+        for t in range(T):
+            A_eq[eq_row, temps_off + t] = -1.0 + 1.0 / (capacitance * resistance)
+            A_eq[eq_row, temps_off + t + 1] = 1.0
+            A_eq[eq_row, chiller_off + t] = cop / capacitance
+            b_eq[eq_row] = outdoors[s][t] / (capacitance * resistance)
+            eq_row += 1
+
+    A_ub_rows = []
+    b_ub_values = []
+
+    # Shared battery state-of-charge bounds across the full 24-hour horizon.
+    for t in range(T):
+        row_max = np.zeros(n_vars)
+        row_max[charge_off:charge_off + t + 1] = eta
+        row_max[discharge_off:discharge_off + t + 1] = -1.0 / eta
+        A_ub_rows.append(row_max)
+        b_ub_values.append(req.battery_capacity_kwh - req.initial_soc_kwh)
+
+        row_min = np.zeros(n_vars)
+        row_min[charge_off:charge_off + t + 1] = -eta
+        row_min[discharge_off:discharge_off + t + 1] = 1.0 / eta
+        A_ub_rows.append(row_min)
+        b_ub_values.append(req.initial_soc_kwh)
+
+    # Per-scenario power balance: grid covers base + shared chiller + battery net.
+    for s in range(scenario_count):
+        _, grid_off = scenario_offsets[s]
+        for t in range(T):
+            row_grid = np.zeros(n_vars)
+            row_grid[chiller_off + t] = 1.0
+            row_grid[charge_off + t] = 1.0
+            row_grid[discharge_off + t] = -1.0
+            row_grid[grid_off + t] = -1.0
+            A_ub_rows.append(row_grid)
+            b_ub_values.append(float(solars[s][t] - base_loads[s][t]))
+
+    # Worst-case peak demand P must dominate every scenario/hour grid import.
+    for s in range(scenario_count):
+        _, grid_off = scenario_offsets[s]
+        for t in range(T):
+            row_peak = np.zeros(n_vars)
+            row_peak[grid_off + t] = 1.0
+            row_peak[peak_off] = -1.0
+            A_ub_rows.append(row_peak)
+            b_ub_values.append(0.0)
+
+    bounds = [(0.0, req.max_chiller_power_kw)] * T
+    bounds += [(0.0, req.max_power_kw)] * (2 * T)
+    for _ in range(scenario_count):
+        bounds.append((req.indoor_temp_c, req.indoor_temp_c))
+        bounds += [(req.min_temp_c, req.max_temp_c)] * T
+        bounds += [(0.0, None)] * T
+    bounds.append((0.0, None))
+
+    res = linprog(
+        cost,
+        A_ub=np.asarray(A_ub_rows),
+        b_ub=np.asarray(b_ub_values),
+        A_eq=A_eq,
+        b_eq=b_eq,
+        bounds=bounds,
+        method="highs",
+    )
+    if not res.success:
+        status = 400 if getattr(res, "status", None) == 2 else 500
+        raise HTTPException(
+            status_code=status,
+            detail=(
+                "Stochastic optimization is infeasible. Check scenario profiles, "
+                "chiller capacity, temperature comfort bounds, and battery limits."
+            ),
+        )
+
+    solution = res.x
+    chiller = np.round(
+        np.clip(solution[chiller_off:chiller_off + T], 0.0, req.max_chiller_power_kw), 2
+    )
+    charge = np.round(
+        np.clip(solution[charge_off:charge_off + T], 0.0, req.max_power_kw), 2
+    )
+    discharge = np.round(
+        np.clip(solution[discharge_off:discharge_off + T], 0.0, req.max_power_kw), 2
+    )
+    temps = []
+    grids = []
+    for s in range(scenario_count):
+        temps_off, grid_off = scenario_offsets[s]
+        temps.append(np.round(solution[temps_off:temps_off + T + 1], 2))
+        grids.append(np.round(np.maximum(0.0, solution[grid_off:grid_off + T]), 2))
+
+    soc = []
+    current_soc = float(req.initial_soc_kwh)
+    for t in range(T):
+        current_soc = round(
+            current_soc + eta * charge[t] - (1.0 / eta) * discharge[t], 2
+        )
+        soc.append(current_soc)
+
+    return {
+        "chiller_power_kw": chiller,
+        "battery_charge_kw": charge,
+        "battery_discharge_kw": discharge,
+        "battery_soc_kwh": np.asarray(soc, dtype=float),
+        "indoor_temp_c": temps,
+        "grid_import_kw": grids,
+        "worst_case_peak_kw": float(np.round(max(float(np.max(grid)) for grid in grids), 2)),
+    }
+
+
+def _solve_stochastic(req: StochasticOptimizationRequest) -> dict:
+    """Solve multi-scenario stochastic dispatch and compare with deterministic."""
+    if req.min_temp_c >= req.max_temp_c:
+        raise HTTPException(
+            status_code=400,
+            detail="min_temp_c must be strictly less than max_temp_c.",
+        )
+    if not (req.min_temp_c <= req.indoor_temp_c <= req.max_temp_c):
+        raise HTTPException(
+            status_code=400,
+            detail="Initial indoor temperature must be between min_temp_c and max_temp_c.",
+        )
+    if req.initial_soc_kwh > req.battery_capacity_kwh:
+        raise HTTPException(
+            status_code=400,
+            detail="Initial charge cannot exceed battery capacity.",
+        )
+
+    scenarios = _resolve_stochastic_scenarios(req)
+    scenario_count = len(scenarios)
+    T = 24
+
+    risk_solution = _solve_stochastic_lp(
+        scenarios, req, float(req.worst_case_peak_penalty)
+    )
+
+    # Deterministic benchmark: solve on the probability-weighted average profile
+    # with no worst-case peak penalty, then evaluate that fixed schedule under
+    # every real scenario.
+    average_scenario = {
+        "name": "Deterministic Weighted-Average Profile",
+        "weight": 1.0,
+        "tariffs": sum(
+            scenario["weight"] * scenario["tariffs"] for scenario in scenarios
+        ),
+        "base_load": sum(
+            scenario["weight"] * scenario["base_load"] for scenario in scenarios
+        ),
+        "outdoor": sum(
+            scenario["weight"] * scenario["outdoor"] for scenario in scenarios
+        ),
+        "solar": sum(
+            scenario["weight"] * scenario["solar"] for scenario in scenarios
+        ),
+    }
+    deterministic_solution = _solve_stochastic_lp([average_scenario], req, 0.0)
+
+    def _cost(tariffs: np.ndarray, grid: np.ndarray) -> float:
+        return float(np.round(np.sum(tariffs * grid), 2))
+
+    baseline_costs = []
+    risk_costs = []
+    risk_peaks = []
+    scenario_breakdown = []
+    optimized_grids = risk_solution["grid_import_kw"]
+    optimized_temps = risk_solution["indoor_temp_c"]
+
+    for s, scenario in enumerate(scenarios):
+        outdoor = scenario["outdoor"]
+        base_load = scenario["base_load"]
+        solar = scenario["solar"]
+        tariff = scenario["tariffs"]
+        grid = optimized_grids[s]
+        temps = optimized_temps[s]
+
+        baseline_heat_gain = (outdoor - req.indoor_temp_c) / req.thermal_resistance_c_per_kw
+        baseline_chiller = np.maximum(0.0, baseline_heat_gain / req.chiller_cop)
+        baseline_grid = np.maximum(0.0, base_load + baseline_chiller - solar)
+        baseline_cost = _cost(tariff, baseline_grid)
+        optimized_cost = _cost(tariff, grid)
+        peak_grid = float(np.round(np.max(grid), 2))
+        scenario_savings = float(np.round(baseline_cost - optimized_cost, 2))
+        scenario_percent = (
+            float(np.round((scenario_savings / baseline_cost) * 100.0, 2))
+            if baseline_cost > 0
+            else 0.0
+        )
+        baseline_costs.append(baseline_cost)
+        risk_costs.append(optimized_cost)
+        risk_peaks.append(peak_grid)
+
+        scenario_hourly = []
+        for t in range(T):
+            scenario_hourly.append(
+                {
+                    "hour": t,
+                    "tariff": float(tariff[t]),
+                    "base_load_kw": float(np.round(base_load[t], 2)),
+                    "solar_kw": float(np.round(solar[t], 2)),
+                    "outdoor_temp_c": float(np.round(outdoor[t], 2)),
+                    "indoor_temp_c": float(temps[t]),
+                    "next_indoor_temp_c": float(temps[t + 1]),
+                    "chiller_power_kw": float(risk_solution["chiller_power_kw"][t]),
+                    "battery_charge_kw": float(risk_solution["battery_charge_kw"][t]),
+                    "battery_discharge_kw": float(risk_solution["battery_discharge_kw"][t]),
+                    "grid_import_kw": float(grid[t]),
+                    "battery_soc_kwh": float(risk_solution["battery_soc_kwh"][t]),
+                }
+            )
+
+        scenario_breakdown.append(
+            {
+                "name": scenario["name"],
+                "scenario": scenario["name"],
+                "weight": round(scenario["weight"], 6),
+                "probability": round(scenario["weight"], 6),
+                "expected_cost": optimized_cost,
+                "optimized_cost": optimized_cost,
+                "cost": optimized_cost,
+                "baseline_cost": baseline_cost,
+                "net_savings": scenario_savings,
+                "expected_savings": scenario_savings,
+                "percent_savings": scenario_percent,
+                "peak_grid_import_kw": peak_grid,
+                "worst_case_peak_kw": peak_grid,
+                "min_indoor_temp_c": float(np.round(np.min(temps[:T]), 2)),
+                "max_indoor_temp_c": float(np.round(np.max(temps[:T]), 2)),
+                "hourly_schedule": scenario_hourly,
+            }
+        )
+
+    baseline_expected_cost = float(
+        np.round(
+            sum(
+                scenario["weight"] * baseline_costs[s]
+                for s, scenario in enumerate(scenarios)
+            ),
+            2,
+        )
+    )
+    expected_cost = float(
+        np.round(
+            sum(
+                scenario["weight"] * risk_costs[s]
+                for s, scenario in enumerate(scenarios)
+            ),
+            2,
+        )
+    )
+    worst_case_cost = float(np.round(max(risk_costs), 2))
+    expected_savings = float(np.round(baseline_expected_cost - expected_cost, 2))
+    percent_savings = (
+        float(np.round((expected_savings / baseline_expected_cost) * 100.0, 2))
+        if baseline_expected_cost > 0
+        else 0.0
+    )
+    worst_case_peak_kw = float(np.round(max(risk_peaks), 2))
+    peak_penalty_cost = float(
+        np.round(req.worst_case_peak_penalty * worst_case_peak_kw, 2)
+    )
+    objective_value = float(np.round(expected_cost + peak_penalty_cost, 2))
+
+    risk_grids = risk_solution["grid_import_kw"]
+    risk_temps = risk_solution["indoor_temp_c"]
+    risk_schedule = []
+    expected_grid_by_hour = []
+    worst_grid_by_hour = []
+    expected_indoor_by_hour = []
+    for t in range(T):
+        expected_grid = sum(
+            scenario["weight"] * float(risk_grids[s][t])
+            for s, scenario in enumerate(scenarios)
+        )
+        worst_grid = max(float(risk_grids[s][t]) for s in range(scenario_count))
+        expected_indoor = sum(
+            scenario["weight"] * float(risk_temps[s][t])
+            for s, scenario in enumerate(scenarios)
+        )
+        expected_tariff = sum(
+            scenario["weight"] * float(scenario["tariffs"][t])
+            for scenario in scenarios
+        )
+        expected_grid_r = float(np.round(expected_grid, 2))
+        worst_grid_r = float(np.round(worst_grid, 2))
+        expected_indoor_r = float(np.round(expected_indoor, 2))
+        expected_grid_by_hour.append(expected_grid_r)
+        worst_grid_by_hour.append(worst_grid_r)
+        expected_indoor_by_hour.append(expected_indoor_r)
+        risk_schedule.append(
+            {
+                "hour": t,
+                "tariff": float(np.round(expected_tariff, 4)),
+                "chiller_power_kw": float(risk_solution["chiller_power_kw"][t]),
+                "battery_charge_kw": float(risk_solution["battery_charge_kw"][t]),
+                "battery_discharge_kw": float(risk_solution["battery_discharge_kw"][t]),
+                "battery_soc_kwh": float(risk_solution["battery_soc_kwh"][t]),
+                "expected_grid_import_kw": expected_grid_r,
+                "worst_case_grid_import_kw": worst_grid_r,
+                "grid_import_kw": expected_grid_r,
+                "expected_indoor_temp_c": expected_indoor_r,
+                "scenario_grid_import_kw": {
+                    scenarios[s]["name"]: float(risk_grids[s][t])
+                    for s in range(scenario_count)
+                },
+                "scenario_indoor_temp_c": {
+                    scenarios[s]["name"]: float(risk_temps[s][t])
+                    for s in range(scenario_count)
+                },
+            }
+        )
+
+    # Evaluate the deterministic schedule under the actual scenarios.
+    det_chiller = deterministic_solution["chiller_power_kw"]
+    det_charge = deterministic_solution["battery_charge_kw"]
+    det_discharge = deterministic_solution["battery_discharge_kw"]
+    det_soc = deterministic_solution["battery_soc_kwh"]
+    det_costs = []
+    det_peaks = []
+    det_grids = []
+    det_temps = []
+    det_breakdown = []
+    for scenario in scenarios:
+        det_grid = np.round(
+            np.maximum(
+                0.0,
+                scenario["base_load"]
+                + det_chiller
+                + det_charge
+                - det_discharge
+                - scenario["solar"],
+            ),
+            2,
+        )
+        det_grids.append(det_grid)
+        det_cost = _cost(scenario["tariffs"], det_grid)
+        det_costs.append(det_cost)
+        det_peak = float(np.round(np.max(det_grid), 2))
+        det_peaks.append(det_peak)
+
+        # Simulate the deterministic chiller against this scenario's weather.
+        simulated = [float(req.indoor_temp_c)]
+        for t in range(T):
+            next_temp = (
+                simulated[-1]
+                - (simulated[-1] - float(scenario["outdoor"][t]))
+                / (req.thermal_resistance_c_per_kw * req.thermal_capacitance_kwh_per_c)
+                - (req.chiller_cop / req.thermal_capacitance_kwh_per_c)
+                * float(det_chiller[t])
+            )
+            simulated.append(float(np.round(next_temp, 2)))
+        det_temps.append(simulated)
+        base_cost = next(
+            item["baseline_cost"]
+            for item in scenario_breakdown
+            if item["name"] == scenario["name"]
+        )
+        det_savings = float(np.round(base_cost - det_cost, 2))
+        det_breakdown.append(
+            {
+                "name": scenario["name"],
+                "weight": round(scenario["weight"], 6),
+                "cost": det_cost,
+                "optimized_cost": det_cost,
+                "baseline_cost": base_cost,
+                "net_savings": det_savings,
+                "peak_grid_import_kw": det_peak,
+                "min_indoor_temp_c": float(np.round(min(simulated[:T]), 2)),
+                "max_indoor_temp_c": float(np.round(max(simulated[:T]), 2)),
+            }
+        )
+
+    deterministic_expected_cost = float(
+        np.round(
+            sum(
+                scenario["weight"] * det_costs[s]
+                for s, scenario in enumerate(scenarios)
+            ),
+            2,
+        )
+    )
+    deterministic_worst_case_cost = float(np.round(max(det_costs), 2))
+    deterministic_worst_case_peak_kw = float(np.round(max(det_peaks), 2))
+    deterministic_expected_savings = float(
+        np.round(baseline_expected_cost - deterministic_expected_cost, 2)
+    )
+    deterministic_percent_savings = (
+        float(
+            np.round(
+                (deterministic_expected_savings / baseline_expected_cost) * 100.0, 2
+            )
+        )
+        if baseline_expected_cost > 0
+        else 0.0
+    )
+
+    deterministic_schedule = []
+    for t in range(T):
+        det_expected_grid = float(
+            np.round(
+                sum(
+                    scenario["weight"] * float(det_grids[s][t])
+                    for s, scenario in enumerate(scenarios)
+                ),
+                2,
+            )
+        )
+        det_worst_grid = float(
+            np.round(max(float(det_grids[s][t]) for s in range(scenario_count)), 2)
+        )
+        weighted_tariff = sum(
+            scenario["weight"] * float(scenario["tariffs"][t])
+            for scenario in scenarios
+        )
+        deterministic_schedule.append(
+            {
+                "hour": t,
+                "tariff": float(np.round(weighted_tariff, 4)),
+                "chiller_power_kw": float(det_chiller[t]),
+                "battery_charge_kw": float(det_charge[t]),
+                "battery_discharge_kw": float(det_discharge[t]),
+                "battery_soc_kwh": float(det_soc[t]),
+                "expected_grid_import_kw": det_expected_grid,
+                "worst_case_grid_import_kw": det_worst_grid,
+                "grid_import_kw": det_expected_grid,
+                "scenario_grid_import_kw": {
+                    scenarios[s]["name"]: float(det_grids[s][t])
+                    for s in range(scenario_count)
+                },
+                "scenario_indoor_temp_c": {
+                    scenarios[s]["name"]: float(det_temps[s][t])
+                    for s in range(scenario_count)
+                },
+            }
+        )
+
+    deterministic_payload = {
+        "expected_cost": deterministic_expected_cost,
+        "worst_case_cost": deterministic_worst_case_cost,
+        "baseline_expected_cost": baseline_expected_cost,
+        "expected_savings": deterministic_expected_savings,
+        "percent_savings": deterministic_percent_savings,
+        "worst_case_peak_kw": deterministic_worst_case_peak_kw,
+        "peak_penalty": 0.0,
+        "hourly_schedule": deterministic_schedule,
+        "scenario_breakdown": det_breakdown,
+    }
+
+    summary = {
+        "expected_cost": expected_cost,
+        "worst_case_cost": worst_case_cost,
+        "baseline_expected_cost": baseline_expected_cost,
+        "expected_savings": expected_savings,
+        "percent_savings": percent_savings,
+        "net_savings": expected_savings,
+        "worst_case_peak_kw": worst_case_peak_kw,
+        "peak_penalty": float(req.worst_case_peak_penalty),
+        "peak_penalty_cost": peak_penalty_cost,
+        "objective_value": objective_value,
+        "scenario_count": scenario_count,
+        "total_chiller_kwh": float(
+            np.round(np.sum(risk_solution["chiller_power_kw"]), 2)
+        ),
+        "deterministic_expected_cost": deterministic_expected_cost,
+        "deterministic_worst_case_cost": deterministic_worst_case_cost,
+        "deterministic_worst_case_peak_kw": deterministic_worst_case_peak_kw,
+    }
+
+    return {
+        "summary": summary,
+        "expected_cost": expected_cost,
+        "worst_case_cost": worst_case_cost,
+        "baseline_expected_cost": baseline_expected_cost,
+        "expected_savings": expected_savings,
+        "net_savings": expected_savings,
+        "percent_savings": percent_savings,
+        "worst_case_peak_kw": worst_case_peak_kw,
+        "peak_penalty": float(req.worst_case_peak_penalty),
+        "peak_penalty_cost": peak_penalty_cost,
+        "objective_value": objective_value,
+        "chiller_power_kw": [
+            float(value) for value in risk_solution["chiller_power_kw"]
+        ],
+        "battery_charge_kw": [
+            float(value) for value in risk_solution["battery_charge_kw"]
+        ],
+        "battery_discharge_kw": [
+            float(value) for value in risk_solution["battery_discharge_kw"]
+        ],
+        "battery_soc_kwh": [
+            float(value) for value in risk_solution["battery_soc_kwh"]
+        ],
+        "expected_grid_import_kw": expected_grid_by_hour,
+        "worst_case_grid_import_kw": worst_grid_by_hour,
+        "grid_import_kw": expected_grid_by_hour,
+        "indoor_temp_c": expected_indoor_by_hour,
+        "hourly_schedule": risk_schedule,
+        "risk_hedged_schedule": risk_schedule,
+        "scenario_breakdown": scenario_breakdown,
+        "deterministic_expected_cost": deterministic_expected_cost,
+        "deterministic_worst_case_cost": deterministic_worst_case_cost,
+        "deterministic_worst_case_peak_kw": deterministic_worst_case_peak_kw,
+        "deterministic_schedule": deterministic_schedule,
+        "deterministic": deterministic_payload,
+    }
+
+
 @app.post("/optimize/industrial-thermal")
 def optimize_industrial_thermal(
     req: IndustrialThermalRequest,
@@ -849,6 +1662,21 @@ def optimize_industrial_thermal(
 ):
     """Minimize 24h industrial energy cost with coupled thermal inertia + battery."""
     result = _solve_industrial_thermal(req)
+
+    if api_key and not is_legacy_key(api_key):
+        increment_usage(api_key)
+
+    return result
+
+
+@app.post("/optimize/stochastic")
+def optimize_stochastic(
+    req: StochasticOptimizationRequest,
+    record: dict = Security(verify_api_key),
+    api_key: Optional[str] = Security(api_key_header),
+):
+    """Minimize expected cost plus worst-case peak penalty across scenarios."""
+    result = _solve_stochastic(req)
 
     if api_key and not is_legacy_key(api_key):
         increment_usage(api_key)
@@ -954,6 +1782,31 @@ def demo_industrial_thermal(
     """Run the industrial thermal/chiller LP without an API key."""
     remaining = _enforce_demo_rate_limit(_demo_client_ip(request))
     result = _solve_industrial_thermal(req)
+
+    response.headers["X-RateLimit-Limit"] = str(DEMO_RATE_LIMIT)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    response.headers["X-RateLimit-Window"] = str(DEMO_RATE_WINDOW_SECONDS)
+
+    return {
+        **result,
+        "demo": True,
+        "rate_limit": {
+            "limit": DEMO_RATE_LIMIT,
+            "remaining": remaining,
+            "window_seconds": DEMO_RATE_WINDOW_SECONDS,
+        },
+    }
+
+
+@app.post("/demo/stochastic")
+def demo_stochastic(
+    req: DemoStochasticRequest,
+    request: Request,
+    response: Response,
+):
+    """Run the multi-scenario stochastic LP without an API key."""
+    remaining = _enforce_demo_rate_limit(_demo_client_ip(request))
+    result = _solve_stochastic(req)
 
     response.headers["X-RateLimit-Limit"] = str(DEMO_RATE_LIMIT)
     response.headers["X-RateLimit-Remaining"] = str(remaining)

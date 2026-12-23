@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gridapi-engine"
-version = "0.9.2"
-description = "Official Python SDK for GridAPI — battery, EV fleet, and industrial thermal optimization."
+version = "1.0.0"
+description = "Official Python SDK for GridAPI — battery, EV fleet, industrial thermal, and stochastic optimization."
 readme = "README.md"
 requires-python = ">=3.8"
 license = "MIT"

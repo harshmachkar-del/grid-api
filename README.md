@@ -5,14 +5,14 @@
 **Battery arbitrage, solar self-consumption, peak shaving, EV fleet smart charging, and coupled industrial HVAC/chiller pre-cooling — solved optimally in a single API call.**
 
 [![Live API](https://img.shields.io/badge/Live_API-online-2ea44f?style=flat-square&logo=render&logoColor=white)](https://grid-api-3n0j.onrender.com)
-[![Version](https://img.shields.io/badge/GridAPI-v0.9.2-10b981?style=flat-square)](https://grid-api-3n0j.onrender.com/health)
+[![Version](https://img.shields.io/badge/GridAPI-v1.0.0-10b981?style=flat-square)](https://grid-api-3n0j.onrender.com/health)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 ### [🚀 Launch the Live Developer Portal](https://grid-api-3n0j.onrender.com) &nbsp;·&nbsp; [📘 Interactive Swagger Docs](https://grid-api-3n0j.onrender.com/docs)
 
-*Current release: **v0.9.2** — adds an Embeddable Solar, Battery & Chiller Savings Calculator (`GET /embed/calculator`) for solar EPC and commercial energy websites, plus upgraded self-serve and B2B pricing tiers. Free tier: **1,000 optimization calls/month**. Pro API: **50,000 calls/month for ₹4,999 / $59/mo**. Need a white-label calculator, Home Assistant integration, or dedicated deployment? **Custom B2B integration: ₹35,000 / $450 one-time** (50% upfront = ₹17,500 via UPI). **Enterprise Multi-Site License: ₹95,000 / $1,150/mo** with unlimited calls + SLA. No credit card to start — generate a free key with one request, then upgrade in the portal when you need more headroom.*
+*Current release: **v1.0.0** — adds a Multi-Scenario Stochastic Optimization Engine (`POST /optimize/stochastic` and public `POST /demo/stochastic`) that solves one shared battery and chiller dispatch across weighted weather/load scenarios while minimizing expected electricity cost plus a worst-case peak demand penalty. Free tier: **1,000 optimization calls/month**. Pro API: **50,000 calls/month for ₹4,999 / $59/mo**. Need a white-label calculator, Home Assistant (HACS) integration, or dedicated deployment? **Custom B2B integration: ₹35,000 / $450 one-time** (50% upfront = ₹17,500 via UPI). **Enterprise Multi-Site License: ₹95,000 / $1,150/mo** with unlimited calls + SLA. No credit card to start — generate a free key with one request, then upgrade in the portal when you need more headroom.*
 
 </div>
 
@@ -111,6 +111,23 @@ Typical inputs are `indoor_temp_c`, `outdoor_temp_c[24]`, `thermal_resistance_c_
 
 A live one-click version is available in the portal’s **Live Industrial Thermal & Chiller Simulator** tab and via the public rate-limited endpoint `POST /demo/industrial-thermal` (no API key, 20 runs/hour/IP).
 
+### Stochastic Weather & Load Uncertainty: one risk-hedged schedule
+
+`POST /optimize/stochastic` extends the coupled battery + chiller model to **N weighted weather/load/tariff scenarios** such as Clear Sky, Afternoon Cloud Cover, and Heatwave Peak Load. One LP solved with SciPy / HiGHS chooses a **shared first-stage battery charge/discharge and chiller power schedule**, plus scenario-specific indoor temperatures and grid imports, minimizing:
+
+```text
+minimize    Σ scenario weight[s] × Σ tariff[s][t] × grid_import[s][t]
+            + worst_case_peak_penalty × P
+subject to  shared battery SoC, power, and efficiency limits
+            shared chiller limits and RC thermal dynamics in every scenario
+            min_temp_c ≤ indoor_temp[s][t] ≤ max_temp_c in every scenario
+            grid_import[s][t] ≤ P for every scenario and hour
+```
+
+The response includes `expected_cost`, `worst_case_cost`, `baseline_expected_cost`, `expected_savings`, `percent_savings`, `worst_case_peak_kw`, `scenario_breakdown`, and a risk-hedged 24-hour `hourly_schedule`. It also returns a deterministic weighted-average benchmark (`deterministic_schedule` and `deterministic` metrics) so you can compare expected cost against worst-case protection.
+
+A live one-click version is available in the portal’s **Stochastic Weather & Load Uncertainty Simulator** tab and via the public rate-limited endpoint `POST /demo/stochastic` (no API key, 20 runs/hour/IP).
+
 ---
 
 ## Why developers choose Grid API
@@ -142,7 +159,7 @@ client = GridClient(api_key="gk_live_YOUR_API_KEY")
 print(client.health_check())
 ```
 
-The distribution is published on PyPI as **`gridapi-engine`** (v0.9.2) and imports as **`gridapi`**. The repo-local `sdk.grid_client` import path remains supported for backward compatibility.
+The distribution is published on PyPI as **`gridapi-engine`** (v1.0.0) and imports as **`gridapi`**. The repo-local `sdk.grid_client` import path remains supported for backward compatibility.
 
 ### 1. Get a free API key
 
@@ -208,6 +225,41 @@ for vehicle in fleet["vehicles"]:
 ```
 
 `vehicles` gives you a 24-value charging array per EV, while `hourly_schedule` gives the fleet-wide view: tariff, base building load, total EV charging, and total grid load for each hour. The transformer limit applies to the **aggregate EV charging** in each hour.
+
+### 4. Optimize across weather & load uncertainty
+
+```python
+from gridapi import GridClient
+
+client = GridClient(api_key="gk_live_...", base_url="https://grid-api-3n0j.onrender.com")
+
+result = client.optimize_stochastic(
+    scenarios=[
+        {
+            "name": "Clear Sky",
+            "weight": 0.5,
+            "hourly_tariffs": tariffs,
+            "base_load_kw": loads,
+            "outdoor_temp_c": [24.0] * 24,
+            "solar_kw": solar,
+        },
+        {
+            "name": "Heatwave Peak Load",
+            "weight": 0.35,
+            "hourly_tariffs": tariffs,
+            "base_load_kw": [value * 1.2 for value in loads],
+            "outdoor_temp_c": [30.0] * 24,
+            "solar_kw": [value * 0.9 for value in solar],
+        },
+    ],
+    worst_case_peak_penalty=0.5,
+)
+print(result["expected_cost"], result["worst_case_cost"], result["expected_savings"])
+for scenario in result["scenario_breakdown"]:
+    print(scenario["name"], scenario["weight"], scenario["optimized_cost"])
+```
+
+Scenario weights are normalized automatically. The shared first-stage schedule is returned in `hourly_schedule`, while `deterministic_schedule` and `deterministic` show the benchmark from optimizing the weighted-average profile.
 
 ---
 
@@ -348,10 +400,11 @@ curl -X POST 'https://grid-api-3n0j.onrender.com/optimize/ev-fleet' \
 
 ## Try it live: public demo simulators
 
-The landing page includes two side-by-side interactive tabs below the hero:
+The landing page includes three interactive tabs below the hero:
 
 1. **Live 24h Battery & Solar Savings Simulator** — click **Run Live Optimization** to solve the battery/solar LP on a realistic sample day, or paste custom 24-hour tariff, load, and solar arrays. It calls `POST /demo/optimize`.
 2. **Live Industrial Thermal & Chiller Simulator** — click **Run Thermal Optimization** to run the coupled RC thermal + chiller + battery LP with default industrial profiles or your own outdoor temperature, base load, solar, and tariff arrays. It calls `POST /demo/industrial-thermal`.
+3. **Stochastic Weather & Load Uncertainty Simulator** — click **Run Stochastic Optimization** to solve one shared battery + chiller dispatch across Clear Sky, Afternoon Cloud Cover, and Heatwave Peak Load scenarios, comparing deterministic and risk-hedged schedules. It calls `POST /demo/stochastic`.
 
 Both public endpoints are rate-limited to **20 requests per hour per IP** (shared per-IP bucket):
 
@@ -381,13 +434,14 @@ The developer portal also includes an **Embed Free Solar & Chiller Calculator** 
 
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/health` | — | Service status, engine list, and v0.9.2 version |
+| `GET` | `/health` | — | Service status, engine list, and v1.0.0 version |
 | `GET` | `/embed/calculator` | — | Self-contained embeddable solar, battery & chiller savings calculator widget |
 | `POST` | `/keys/generate` | — | Create a free key (1,000 calls/month) |
 | `GET` | `/keys/usage` | `X-API-Key` | Plan, usage count, quota, and remaining calls |
 | `GET` | `/config` | — | Public billing settings (`pro_checkout_url`, `upi_id`) |
 | `POST` | `/demo/optimize` | — | Public 24h battery/solar LP demo (20 requests/hour/IP) |
 | `POST` | `/demo/industrial-thermal` | — | Public thermal/chiller LP demo (20 requests/hour/IP) |
+| `POST` | `/demo/stochastic` | — | Public multi-scenario stochastic LP demo (20 requests/hour/IP) |
 | `POST` | `/billing/webhook` | `BILLING_WEBHOOK_SECRET` | Upgrade a key's plan and monthly quota (admin) |
 | `POST` | `/billing/razorpay-webhook` | `X-Razorpay-Signature` | Automated Razorpay Payment Link upgrade |
 | `POST` | `/billing/upi-request` | — | Submit a manual UPI UTR upgrade request |
@@ -395,6 +449,7 @@ The developer portal also includes an **Embed Free Solar & Chiller Calculator** 
 | `POST` | `/optimize/24h` | `X-API-Key` | Solve the 24-hour battery schedule |
 | `POST` | `/optimize/ev-fleet` | `X-API-Key` | Minimize EV fleet charging cost under a transformer limit |
 | `POST` | `/optimize/industrial-thermal` | `X-API-Key` | Coupled RC thermal, chiller, solar, and battery LP |
+| `POST` | `/optimize/stochastic` | `X-API-Key` | Multi-scenario stochastic battery + chiller LP with worst-case peak penalty |
 | `GET` | `/` | — | Live developer portal |
 | `GET` | `/docs` | — | Interactive Swagger UI |
 
@@ -537,7 +592,29 @@ Set `PRO_CHECKOUT_URL` for Razorpay Checkout and/or `PRO_UPI_ID` for the manual 
 
 **Response:** top-level `chiller_power_kw[24]`, `indoor_temp_c[24]`, `battery_charge_kw[24]`, `battery_discharge_kw[24]`, `grid_import_kw[24]`, `baseline_cost`, `optimized_cost`, `net_savings`, `percent_savings`, plus `summary` and `hourly_schedule[]`.
 
-Both optimization endpoints share the same `X-API-Key` authentication, monthly quota check, and atomic usage increment. All three production optimization endpoints now share that same metering pipeline.
+### `POST /optimize/stochastic` request body
+
+| Field | Type | Required | Default | Description |
+| :--- | :--- | :---: | :---: | :--- |
+| `scenarios` | `object[]` | ✅ | — | 1–20 weighted weather/load/tariff scenarios |
+| `scenarios[].name` | `string` | — | `Scenario N` | Scenario label used in `scenario_breakdown` |
+| `scenarios[].weight` | `float` | — | equal weights | Relative probability weight (normalized to sum to 1.0) |
+| `scenarios[].hourly_tariffs` | `float[24]` | ✅* | — | 24 hourly electricity rates; falls back to top-level `hourly_tariffs_per_kwh` |
+| `scenarios[].base_load_kw` | `float[24]` | ✅* | — | 24 hourly base electrical load in kW; falls back to top-level `base_load_kw` |
+| `scenarios[].outdoor_temp_c` | `float[24]` | ✅* | — | 24 hourly outdoor dry-bulb temperature in °C; falls back to top-level array |
+| `scenarios[].solar_kw` | `float[24]` | — | `[0.0] × 24` | 24 hourly solar PV generation in kW |
+| `worst_case_peak_penalty` | `float` | — | `0.5` | Currency per kW penalty on the worst-case grid peak |
+| `battery_capacity_kwh` | `float` | — | `250.0` | Shared usable battery capacity in kWh |
+| `max_power_kw` | `float` | — | `75.0` | Shared battery charge/discharge power limit in kW |
+| `initial_soc_kwh` | `float` | — | `100.0` | Starting battery charge in kWh |
+| `efficiency` | `float` | — | `0.90` | Round-trip battery efficiency (0–1) |
+| `indoor_temp_c`, `thermal_resistance_c_per_kw`, `thermal_capacitance_kwh_per_c`, `chiller_cop`, `min_temp_c`, `max_temp_c`, `max_chiller_power_kw` | `float` | — | thermal defaults | Same coupled RC thermal physics as `/optimize/industrial-thermal` |
+
+\*Can be omitted on a scenario when the corresponding site-wide fallback array is supplied at the top level.
+
+**Response:** top-level `expected_cost`, `worst_case_cost`, `baseline_expected_cost`, `expected_savings`, `percent_savings`, `worst_case_peak_kw`, `scenario_breakdown[]`, `hourly_schedule[]`, `risk_hedged_schedule[]`, `deterministic_schedule[]`, and a `deterministic` comparison block, plus a `summary` mirror.
+
+All four production optimization endpoints share the same `X-API-Key` authentication, monthly quota check, and atomic usage increment.
 
 ### Error responses
 
@@ -546,7 +623,7 @@ Both optimization endpoints share the same `X-API-Key` authentication, monthly q
 | `401` | Missing or invalid `X-API-Key` |
 | `422` | Validation error (arrays must contain exactly 24 values) |
 | `429` | Monthly quota exceeded |
-| `400` | Invalid schedule: initial SoC exceeds capacity, initial indoor temp outside bounds, an EV cannot meet its deadline, or thermal/fleet optimization is infeasible |
+| `400` | Invalid schedule: initial SoC exceeds capacity, initial indoor temp outside bounds, an EV cannot meet its deadline, missing scenario profiles, or thermal/fleet/stochastic optimization is infeasible |
 | `500` | Optimization solver failed to converge |
 
 ---
@@ -579,8 +656,8 @@ pytest
 
 ```text
 grid-api/
-├── main.py              # FastAPI app, battery LP + EV fleet LP + industrial thermal LP
-├── pyproject.toml       # PyPI package metadata (gridapi-engine v0.9.2, imports as gridapi)
+├── main.py              # FastAPI app, battery LP + EV fleet LP + industrial thermal LP + stochastic LP
+├── pyproject.toml       # PyPI package metadata (gridapi-engine v1.0.0, imports as gridapi)
 ├── gridapi/
 │   ├── __init__.py      # Public SDK exports: GridClient, GridClientError, __version__
 │   └── client.py        # Official GridClient implementation
@@ -589,7 +666,7 @@ grid-api/
 ├── sdk/
 │   └── grid_client.py   # Backward-compatible re-export of gridapi.GridClient
 ├── static/
-│   ├── index.html       # Live developer portal (v0.9.2, thermal tab, UPI QR modals, embed section)
+│   ├── index.html       # Live developer portal (v1.0.0, stochastic tab, thermal tab, UPI QR modals, embed section, HACS card)
 │   └── embed_calculator.html # Self-contained iframe widget served at GET /embed/calculator
 ├── tests/               # API, billing, key-store, EV fleet, thermal, B2B & package tests
 └── requirements.txt

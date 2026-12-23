@@ -112,11 +112,11 @@ def test_portal_pricing_tiers_and_upi_qr_amounts_updated():
     assert "₹4,999" in body
     assert "₹17,500" in body
 
-    # Version badge and README metadata are aligned at v0.9.2.
-    assert "v0.9.2" in body
+    # Version badge and README metadata are aligned at v1.0.0.
+    assert "v1.0.0" in body
     root = Path(__file__).resolve().parents[1]
     readme = (root / "README.md").read_text(encoding="utf-8")
-    assert "v0.9.2" in readme
+    assert "v1.0.0" in readme
     assert "0.9.0" not in readme
     assert "GET /embed/calculator" in readme
     assert "₹4,999 / $59" in readme
@@ -126,4 +126,4 @@ def test_portal_pricing_tiers_and_upi_qr_amounts_updated():
 def test_health_reports_v092():
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json()["version"] == "0.9.2"
+    assert response.json()["version"] == "1.0.0"

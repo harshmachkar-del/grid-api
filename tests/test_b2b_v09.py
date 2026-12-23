@@ -140,6 +140,6 @@ def test_homepage_has_branded_upi_qr_pipeline_and_b2b_inquiry_form():
         assert field in body or field.replace("_", "-") in body
     assert "Send B2B Inquiry" in body
 
-    # Branding and v0.9.2 badge stay intact.
+    # Branding and v1.0.0 badge stay intact.
     assert "GridAPI" in body
-    assert "v0.9.2" in body
+    assert "v1.0.0" in body

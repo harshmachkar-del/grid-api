@@ -41,7 +41,7 @@
                 </div>
                 <div>
                     <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">GridAPI</span>
-                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v0.9.2</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 ml-2 font-mono">v1.0.0</span>
                 </div>
             </div>
             <nav class="flex items-center space-x-6 text-sm">
@@ -69,7 +69,7 @@
             <div class="relative z-10 max-w-3xl mx-auto space-y-6">
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-mono uppercase tracking-wider">
                     <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                    <span>Three High-Performance LP Engines</span>
+                    <span>Four High-Performance LP Engines</span>
                 </div>
                 <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white">
                     24-Hour Grid, Battery, EV Fleet &amp; <span class="bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent">Industrial Thermal Optimization API</span>
@@ -89,8 +89,8 @@
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-10 border-t border-dark-border text-left">
                     <div class="space-y-1">
-                        <div class="text-2xl font-bold text-white font-mono">3 LP Engines</div>
-                        <div class="text-xs text-dark-muted">Battery, EV fleet &amp; thermal</div>
+                        <div class="text-2xl font-bold text-white font-mono">4 LP Engines</div>
+                        <div class="text-xs text-dark-muted">Battery, EV, thermal &amp; stochastic</div>
                     </div>
                     <div class="space-y-1">
                         <div class="text-2xl font-bold text-white font-mono">1,000 Free</div>
@@ -139,6 +139,11 @@
                     class="px-4 py-2 rounded-xl text-xs font-bold transition text-gray-300 hover:text-white flex items-center gap-1.5">
                     <i class="fa-solid fa-snowflake"></i>
                     <span>Live Industrial Thermal &amp; Chiller Simulator</span>
+                </button>
+                <button type="button" id="sim-tab-stochastic" onclick="switchSimulatorTab('stochastic')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition text-gray-300 hover:text-white flex items-center gap-1.5">
+                    <i class="fa-solid fa-cloud-bolt"></i>
+                    <span>Stochastic Weather &amp; Load Uncertainty Simulator</span>
                 </button>
             </div>
 
@@ -422,6 +427,159 @@
                                     <span class="text-[10px] font-mono text-dark-muted">Amber bar = temperature</span>
                                 </div>
                                 <div id="thermal-temp-chart" class="grid gap-1 items-end h-20" style="grid-template-columns: repeat(24, minmax(0, 1fr));"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Tab 3: Stochastic Weather & Load Uncertainty Simulator -->
+            <div id="tab-panel-stochastic" class="relative hidden space-y-6">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="space-y-2 max-w-2xl">
+                        <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-mono uppercase tracking-wider">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                            <span>Live Stochastic Demo &bull; No API key required</span>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold text-white">Stochastic Weather &amp; Load Uncertainty Simulator</h3>
+                        <p class="text-sm text-dark-muted">
+                            Optimize one shared first-stage battery and chiller dispatch across Clear Sky, Afternoon Cloud Cover, and Heatwave Peak Load scenarios. Compare the deterministic weighted-average schedule against the risk-hedged schedule that minimizes expected cost plus a worst-case peak demand penalty.
+                        </p>
+                    </div>
+                    <div class="text-xs font-mono text-dark-muted bg-dark-bg/70 border border-dark-border rounded-xl px-4 py-3 shrink-0">
+                        <div class="text-amber-300 uppercase tracking-wider">Public endpoint</div>
+                        <div class="text-white mt-1">POST /demo/stochastic</div>
+                        <div class="mt-1">20 runs / hour / IP</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-4">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="stochastic-battery-capacity" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Battery kWh</label>
+                                    <input id="stochastic-battery-capacity" type="number" min="1" step="1" value="250"
+                                        class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-amber-400 transition">
+                                </div>
+                                <div>
+                                    <label for="stochastic-max-power" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Max battery kW</label>
+                                    <input id="stochastic-max-power" type="number" min="0.1" step="1" value="75"
+                                        class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-amber-400 transition">
+                                </div>
+                                <div>
+                                    <label for="stochastic-initial-soc" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Initial SoC kWh</label>
+                                    <input id="stochastic-initial-soc" type="number" min="0" step="1" value="100"
+                                        class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-amber-400 transition">
+                                </div>
+                                <div>
+                                    <label for="stochastic-efficiency" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Efficiency (0-1)</label>
+                                    <input id="stochastic-efficiency" type="number" min="0.1" max="1" step="0.01" value="0.90"
+                                        class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-amber-400 transition">
+                                </div>
+                                <div class="col-span-2">
+                                    <label for="stochastic-peak-penalty" class="block text-[10px] font-mono uppercase tracking-wider text-dark-muted mb-1.5">Worst-case peak penalty ($/kW)</label>
+                                    <input id="stochastic-peak-penalty" type="number" min="0" step="0.05" value="0.50"
+                                        class="w-full px-3 py-2 rounded-lg bg-dark-card border border-dark-border text-white font-mono text-sm focus:outline-none focus:border-amber-400 transition">
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl border border-dark-border bg-dark-card/60 p-3 text-[11px] text-dark-muted space-y-1.5">
+                                <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300">Built-in scenario set</div>
+                                <div class="flex items-center justify-between"><span>Clear Sky</span><span class="font-mono text-white">40%</span></div>
+                                <div class="flex items-center justify-between"><span>Afternoon Cloud Cover</span><span class="font-mono text-white">30%</span></div>
+                                <div class="flex items-center justify-between"><span>Heatwave Peak Load</span><span class="font-mono text-white">30%</span></div>
+                            </div>
+
+                            <button type="button" id="stochastic-run-btn" onclick="runStochasticDemo()"
+                                class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-gray-950 font-bold transition shadow-lg shadow-amber-500/20 flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-play"></i>
+                                <span>Run Stochastic Optimization</span>
+                            </button>
+                            <div id="stochastic-error" class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2"></div>
+                            <p class="text-[11px] text-dark-muted text-center">
+                                Powered by <span class="font-mono text-amber-300">POST /demo/stochastic</span> &mdash; production endpoint <span class="font-mono text-amber-300">POST /optimize/stochastic</span>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-3 space-y-5">
+                        <div id="stochastic-empty" class="h-full min-h-[280px] rounded-2xl bg-dark-bg border border-dashed border-dark-border flex flex-col items-center justify-center text-center p-8 space-y-3">
+                            <div class="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-300 text-2xl">
+                                <i class="fa-solid fa-cloud-bolt"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-white">Your risk-hedged schedule appears here</h3>
+                            <p class="text-sm text-dark-muted max-w-sm">Click <strong class="text-amber-300">Run Stochastic Optimization</strong> to compare deterministic and risk-hedged dispatch, expected savings, worst-case cost, and per-scenario outcomes.</p>
+                        </div>
+
+                        <div id="stochastic-results" class="hidden space-y-5">
+                            <div class="grid grid-cols-2 xl:grid-cols-3 gap-3">
+                                <div class="rounded-xl bg-dark-bg border border-dark-border p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-dark-muted">Baseline expected</div>
+                                    <div id="stochastic-baseline" class="text-2xl font-bold text-white font-mono mt-1">$0.00</div>
+                                    <div class="text-[10px] text-dark-muted mt-1">Idle battery, naive thermostat</div>
+                                </div>
+                                <div class="rounded-xl bg-dark-bg border border-dark-border p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-dark-muted">Deterministic cost</div>
+                                    <div id="stochastic-deterministic-cost" class="text-2xl font-bold text-amber-300 font-mono mt-1">$0.00</div>
+                                    <div id="stochastic-deterministic-worst" class="text-[10px] text-dark-muted mt-1">Worst case $0.00</div>
+                                </div>
+                                <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300">Risk-hedged expected</div>
+                                    <div id="stochastic-expected-cost" class="text-2xl font-bold text-amber-200 font-mono mt-1">$0.00</div>
+                                    <div class="text-[10px] text-amber-200/70 mt-1">Expected + peak penalty</div>
+                                </div>
+                                <div class="rounded-xl bg-dark-bg border border-dark-border p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-dark-muted">Worst-case cost</div>
+                                    <div id="stochastic-worst-case" class="text-2xl font-bold text-white font-mono mt-1">$0.00</div>
+                                    <div class="text-[10px] text-dark-muted mt-1">Highest scenario cost</div>
+                                </div>
+                                <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300">Expected savings</div>
+                                    <div id="stochastic-savings" class="text-2xl font-bold text-emerald-400 font-mono mt-1">$0.00</div>
+                                    <div class="text-[10px] text-emerald-300/70 mt-1">Per 24h day</div>
+                                </div>
+                                <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4">
+                                    <div class="text-[10px] font-mono uppercase tracking-wider text-emerald-300">Savings %</div>
+                                    <div id="stochastic-savings-pct" class="text-2xl font-bold text-emerald-400 font-mono mt-1">0.0%</div>
+                                    <div id="stochastic-peak-meta" class="text-[10px] text-emerald-300/70 mt-1">Worst-case peak 0 kW</div>
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="text-sm font-bold text-white">Scenario breakdown</h3>
+                                    <span class="text-[10px] font-mono text-dark-muted">Weighted weather &amp; load outcomes</span>
+                                </div>
+                                <div id="stochastic-scenarios" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                            </div>
+
+                            <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-4">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-sm font-bold text-white">Deterministic vs. risk-hedged expected grid import</h3>
+                                        <p id="stochastic-meta" class="text-[10px] font-mono text-dark-muted mt-0.5"></p>
+                                    </div>
+                                    <div class="flex items-center gap-4 text-[10px] font-mono text-dark-muted">
+                                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>Deterministic</span>
+                                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Risk-hedged</span>
+                                    </div>
+                                </div>
+                                <div id="stochastic-comparison-chart" class="grid gap-1" style="grid-template-columns: repeat(24, minmax(0, 1fr));"></div>
+                                <div class="grid gap-1 text-[9px] font-mono text-dark-muted" style="grid-template-columns: repeat(24, minmax(0, 1fr));">
+                                    <span>00</span><span></span><span></span><span>03</span><span></span><span></span><span>06</span><span></span><span></span><span>09</span><span></span><span></span><span>12</span><span></span><span></span><span>15</span><span></span><span></span><span>18</span><span></span><span></span><span>21</span><span></span><span>23</span>
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="text-sm font-bold text-white">Risk-hedged shared battery &amp; chiller dispatch</h3>
+                                    <div class="flex items-center gap-4 text-[10px] font-mono text-dark-muted">
+                                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Charge kW</span>
+                                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-500 inline-block"></span>Discharge kW</span>
+                                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-500 inline-block"></span>Chiller kW</span>
+                                    </div>
+                                </div>
+                                <div id="stochastic-chart" class="grid gap-1" style="grid-template-columns: repeat(24, minmax(0, 1fr));"></div>
                             </div>
                         </div>
                     </div>
@@ -849,7 +1007,7 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                     <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono uppercase tracking-wider">
                         <span>Python SDK</span>
                     </div>
-                    <h2 class="text-2xl font-bold text-white">GridClient Quickstart — Battery + EV Fleet</h2>
+                    <h2 class="text-2xl font-bold text-white">GridClient Quickstart — Battery, EV Fleet &amp; Stochastic</h2>
                     <p class="text-sm text-dark-muted">
                         Get started instantly in Python using our official <code class="text-emerald-400 font-mono">GridClient</code> SDK. Both optimization engines share the same client and API key.
                     </p>
@@ -944,7 +1102,57 @@ try:
         print(vehicle["vehicle_id"], vehicle["hourly_charge_kw"])
 except Exception as e:
     print("EV fleet optimization failed:", e)
+
+# 4. Multi-scenario stochastic battery + chiller optimization
+scenarios = [
+    {
+        "name": "Clear Sky",
+        "weight": 0.5,
+        "hourly_tariffs": tariffs,
+        "base_load_kw": loads,
+        "outdoor_temp_c": [24.0] * 24,
+        "solar_kw": solar,
+    },
+    {
+        "name": "Heatwave Peak Load",
+        "weight": 0.5,
+        "hourly_tariffs": tariffs,
+        "base_load_kw": [value * 1.2 for value in loads],
+        "outdoor_temp_c": [30.0] * 24,
+        "solar_kw": solar,
+    },
+]
+try:
+    stochastic = client.optimize_stochastic(
+        scenarios=scenarios,
+        worst_case_peak_penalty=0.5,
+    )
+    print("Stochastic expected cost:", stochastic["expected_cost"])
+    print("Expected savings:", stochastic["expected_savings"])
+    print("Risk-hedged schedule:", stochastic["hourly_schedule"])
+except Exception as e:
+    print("Stochastic optimization failed:", e)
 </code></pre>
+            </div>
+
+            <!-- Home Assistant (HACS) Ready Card -->
+            <div class="rounded-2xl bg-dark-bg border border-cyan-500/30 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start space-x-4">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-300 text-xl shrink-0">
+                        <i class="fa-solid fa-house-signal"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-300">HACS Integration</span>
+                        <h3 class="text-lg font-bold text-white">Home Assistant (HACS) Ready</h3>
+                        <p class="text-xs text-dark-muted">Bring GridAPI battery, EV fleet, thermal, and stochastic optimization schedules directly into Home Assistant automations and dashboards.</p>
+                    </div>
+                </div>
+                <a href="https://github.com" target="_blank" rel="noopener"
+                    class="shrink-0 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-gray-950 text-xs font-bold transition shadow-lg shadow-cyan-500/20 flex items-center justify-center space-x-2">
+                    <i class="fa-brands fa-github"></i>
+                    <span>View on GitHub</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
             </div>
         </section>
 
@@ -1456,19 +1664,23 @@ except Exception as e:
 
         // 4. Live 24h Battery & Solar Savings Simulator
         function switchSimulatorTab(tab) {
-            const isBattery = tab === 'battery';
-            const batteryPanel = document.getElementById('tab-panel-battery');
-            const thermalPanel = document.getElementById('tab-panel-thermal');
-            const batteryTab = document.getElementById('sim-tab-battery');
-            const thermalTab = document.getElementById('sim-tab-thermal');
-            batteryPanel.classList.toggle('hidden', !isBattery);
-            thermalPanel.classList.toggle('hidden', isBattery);
-            batteryTab.className = isBattery
-                ? 'px-4 py-2 rounded-xl text-xs font-bold transition bg-cyan-500 text-gray-950 flex items-center gap-1.5'
-                : 'px-4 py-2 rounded-xl text-xs font-bold transition text-gray-300 hover:text-white flex items-center gap-1.5';
-            thermalTab.className = !isBattery
-                ? 'px-4 py-2 rounded-xl text-xs font-bold transition bg-emerald-500 text-gray-950 flex items-center gap-1.5'
-                : 'px-4 py-2 rounded-xl text-xs font-bold transition text-gray-300 hover:text-white flex items-center gap-1.5';
+            const tabs = {
+                battery: { panel: 'tab-panel-battery', button: 'sim-tab-battery', active: 'bg-cyan-500 text-gray-950' },
+                thermal: { panel: 'tab-panel-thermal', button: 'sim-tab-thermal', active: 'bg-emerald-500 text-gray-950' },
+                stochastic: { panel: 'tab-panel-stochastic', button: 'sim-tab-stochastic', active: 'bg-amber-400 text-gray-950' }
+            };
+            const inactive = 'text-gray-300 hover:text-white';
+            Object.entries(tabs).forEach(([key, config]) => {
+                const isActive = key === tab;
+                const panel = document.getElementById(config.panel);
+                const button = document.getElementById(config.button);
+                if (panel) panel.classList.toggle('hidden', !isActive);
+                if (button) {
+                    button.className = isActive
+                        ? `px-4 py-2 rounded-xl text-xs font-bold transition ${config.active} flex items-center gap-1.5`
+                        : `px-4 py-2 rounded-xl text-xs font-bold transition ${inactive} flex items-center gap-1.5`;
+                }
+            });
         }
 
         function parseDemoArray(elementId, label) {
@@ -1706,6 +1918,171 @@ except Exception as e:
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = `<i class="fa-solid fa-play"></i><span>Run Thermal Optimization</span>`;
+            }
+        }
+
+        // 4c. Live Stochastic Weather & Load Uncertainty Simulator
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+        }
+
+        function renderStochasticResult(data) {
+            const summary = data.summary || data;
+            const deterministic = data.deterministic || {};
+
+            document.getElementById('stochastic-baseline').textContent =
+                formatMoney(summary.baseline_expected_cost);
+            document.getElementById('stochastic-deterministic-cost').textContent =
+                formatMoney(summary.deterministic_expected_cost ?? deterministic.expected_cost);
+            document.getElementById('stochastic-deterministic-worst').textContent =
+                'Worst case ' + formatMoney(summary.deterministic_worst_case_cost ?? deterministic.worst_case_cost);
+            document.getElementById('stochastic-expected-cost').textContent =
+                formatMoney(summary.expected_cost);
+            document.getElementById('stochastic-worst-case').textContent =
+                formatMoney(summary.worst_case_cost);
+            document.getElementById('stochastic-savings').textContent =
+                formatMoney(summary.expected_savings);
+            document.getElementById('stochastic-savings-pct').textContent =
+                Number(summary.percent_savings || 0).toFixed(1) + '%';
+            document.getElementById('stochastic-peak-meta').textContent =
+                'Worst-case peak ' + Number(summary.worst_case_peak_kw || 0).toFixed(1) + ' kW';
+
+            const scenarios = data.scenario_breakdown || [];
+            document.getElementById('stochastic-scenarios').innerHTML = scenarios.map((item) => {
+                const weightPct = (Number(item.weight || 0) * 100).toFixed(0);
+                const name = escapeHtml(item.name || item.scenario || 'Scenario');
+                const cost = formatMoney(item.optimized_cost ?? item.cost ?? item.expected_cost);
+                const baseline = formatMoney(item.baseline_cost);
+                const peak = Number(item.peak_grid_import_kw || item.worst_case_peak_kw || 0).toFixed(1);
+                return `
+                    <div class="rounded-xl bg-dark-card border border-dark-border p-3 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-white truncate" title="${name}">${name}</span>
+                            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-300">${weightPct}%</span>
+                        </div>
+                        <div class="text-[10px] font-mono text-dark-muted">Baseline ${baseline}</div>
+                        <div class="text-sm font-mono font-bold text-emerald-300">${cost}</div>
+                        <div class="text-[10px] font-mono text-dark-muted">Peak ${peak} kW</div>
+                    </div>`;
+            }).join('');
+
+            const riskSchedule = data.hourly_schedule || [];
+            const deterministicSchedule = data.deterministic_schedule || [];
+            const maxCompare = Math.max(
+                1,
+                ...riskSchedule.map((row) => Number(row.expected_grid_import_kw || 0)),
+                ...deterministicSchedule.map((row) => Number(row.expected_grid_import_kw || 0))
+            );
+
+            document.getElementById('stochastic-comparison-chart').innerHTML = riskSchedule.map((row, index) => {
+                const deterministicRow = deterministicSchedule[index] || {};
+                const detValue = Number(deterministicRow.expected_grid_import_kw || 0);
+                const riskValue = Number(row.expected_grid_import_kw || 0);
+                const detHeight = Math.max(2, Math.round((detValue / maxCompare) * 100));
+                const riskHeight = Math.max(2, Math.round((riskValue / maxCompare) * 100));
+                const hour = String(row.hour).padStart(2, '0');
+                const title = `${hour}:00 | deterministic ${detValue} kW | risk-hedged ${riskValue} kW | worst-case ${row.worst_case_grid_import_kw} kW`;
+                return `
+                    <div class="flex flex-col items-center gap-1 min-w-0" title="${escapeHtml(title)}">
+                        <div class="w-full h-24 flex items-end gap-0.5 rounded bg-dark-card/80 px-0.5">
+                            <div class="w-1/2 rounded-t bg-amber-400" style="height:${detHeight}%"></div>
+                            <div class="w-1/2 rounded-t bg-emerald-500" style="height:${riskHeight}%"></div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            const maxAsset = Math.max(
+                1,
+                ...riskSchedule.map((row) => Math.max(
+                    Number(row.chiller_power_kw || 0),
+                    Number(row.battery_charge_kw || 0),
+                    Number(row.battery_discharge_kw || 0)
+                ))
+            );
+            document.getElementById('stochastic-chart').innerHTML = riskSchedule.map((row) => {
+                const hour = String(row.hour).padStart(2, '0');
+                const chargeHeight = Math.round(((row.battery_charge_kw || 0) / maxAsset) * 100);
+                const dischargeHeight = Math.round(((row.battery_discharge_kw || 0) / maxAsset) * 100);
+                const chillerHeight = Math.round(((row.chiller_power_kw || 0) / maxAsset) * 100);
+                const title = `${hour}:00 | chiller ${row.chiller_power_kw} kW | charge ${row.battery_charge_kw} kW | discharge ${row.battery_discharge_kw} kW | SoC ${row.battery_soc_kwh} kWh`;
+                return `
+                    <div class="flex flex-col items-center gap-1 min-w-0" title="${escapeHtml(title)}">
+                        <div class="w-full h-16 flex items-end gap-0.5 rounded bg-dark-card/80 px-0.5">
+                            <div class="w-1/3 rounded-t bg-emerald-500" style="height:${chargeHeight}%"></div>
+                            <div class="w-1/3 rounded-t bg-orange-500" style="height:${dischargeHeight}%"></div>
+                            <div class="w-1/3 rounded-t bg-cyan-500" style="height:${chillerHeight}%"></div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+            const rate = data.rate_limit;
+            document.getElementById('stochastic-meta').textContent = rate
+                ? `Stochastic LP solved across ${scenarios.length} scenarios \u2022 ${rate.remaining} of ${rate.limit} demo runs left this hour`
+                : `Stochastic LP solved across ${scenarios.length} scenarios`;
+
+            document.getElementById('stochastic-empty').classList.add('hidden');
+            document.getElementById('stochastic-results').classList.remove('hidden');
+        }
+
+        async function runStochasticDemo() {
+            const btn = document.getElementById('stochastic-run-btn');
+            const errorBox = document.getElementById('stochastic-error');
+            errorBox.classList.add('hidden');
+
+            let payload;
+            try {
+                payload = {
+                    battery_capacity_kwh: Number(document.getElementById('stochastic-battery-capacity').value),
+                    max_power_kw: Number(document.getElementById('stochastic-max-power').value),
+                    initial_soc_kwh: Number(document.getElementById('stochastic-initial-soc').value),
+                    efficiency: Number(document.getElementById('stochastic-efficiency').value),
+                    worst_case_peak_penalty: Number(document.getElementById('stochastic-peak-penalty').value)
+                };
+                if (!(payload.battery_capacity_kwh > 0 && payload.max_power_kw > 0)) {
+                    throw new Error('Battery capacity and max power must be positive.');
+                }
+                if (payload.initial_soc_kwh < 0 || payload.initial_soc_kwh > payload.battery_capacity_kwh) {
+                    throw new Error('Initial SoC must be between 0 and battery capacity.');
+                }
+                if (!(payload.efficiency > 0 && payload.efficiency <= 1)) {
+                    throw new Error('Efficiency must be greater than 0 and at most 1.0.');
+                }
+                if (!(payload.worst_case_peak_penalty >= 0)) {
+                    throw new Error('Worst-case peak penalty must be zero or positive.');
+                }
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Solving Stochastic LP...</span>`;
+
+            try {
+                const res = await fetch('/demo/stochastic', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                let data = {};
+                try { data = await res.json(); } catch (_) {}
+                if (!res.ok) {
+                    const detail = data.detail;
+                    throw new Error(Array.isArray(detail)
+                        ? detail.map((item) => item.msg).join('; ')
+                        : (detail || 'The stochastic demo could not solve this scenario set.'));
+                }
+                renderStochasticResult(data);
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.classList.remove('hidden');
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-play"></i><span>Run Stochastic Optimization</span>`;
             }
         }
 

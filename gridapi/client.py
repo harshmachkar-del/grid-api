@@ -157,6 +157,65 @@ class GridClient:
                 response_body=body,
             )
 
+    def optimize_stochastic(
+        self,
+        scenarios: List[Dict[str, Any]],
+        hourly_tariffs_per_kwh: Optional[List[float]] = None,
+        battery_capacity_kwh: float = 250.0,
+        max_power_kw: float = 75.0,
+        initial_soc_kwh: float = 100.0,
+        efficiency: float = 0.90,
+        worst_case_peak_penalty: float = 0.5,
+        **stochastic_params: Any,
+    ) -> Dict[str, Any]:
+        """
+        Optimize a shared battery and chiller schedule across weighted scenarios.
+
+        Each scenario dictionary can supply ``name``, ``weight``, and 24-hour
+        ``hourly_tariffs``, ``base_load_kw``, ``outdoor_temp_c``, and ``solar_kw``
+        profiles. The solver minimizes expected electricity cost plus a
+        worst-case peak demand penalty and returns expected savings, a
+        scenario-by-scenario breakdown, and deterministic-vs-risk-hedged
+        hourly schedules.
+        """
+        payload: Dict[str, Any] = {
+            "scenarios": scenarios,
+            "battery_capacity_kwh": battery_capacity_kwh,
+            "max_power_kw": max_power_kw,
+            "initial_soc_kwh": initial_soc_kwh,
+            "efficiency": efficiency,
+            "worst_case_peak_penalty": worst_case_peak_penalty,
+        }
+        if hourly_tariffs_per_kwh is not None:
+            payload["hourly_tariffs_per_kwh"] = hourly_tariffs_per_kwh
+
+        alias_canonical = {
+            "max_battery_power_kw": "max_power_kw",
+            "battery_efficiency": "efficiency",
+            "peak_demand_penalty": "worst_case_peak_penalty",
+            "peak_penalty": "worst_case_peak_penalty",
+            "peak_penalty_per_kw": "worst_case_peak_penalty",
+            "demand_charge_per_kw": "worst_case_peak_penalty",
+        }
+        for alias, canonical in alias_canonical.items():
+            if alias in stochastic_params:
+                payload.pop(canonical, None)
+        payload.update(stochastic_params)
+
+        url = f"{self.base_url}/optimize/stochastic"
+        try:
+            response = self.session.post(url, json=payload, timeout=self.timeout)
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            status_code = getattr(e.response, "status_code", None)
+            body = getattr(e.response, "text", None)
+            raise GridClientError(
+                f"Stochastic optimization request failed: {e}",
+                status_code=status_code,
+                response_body=body,
+            )
+
     def submit_b2b_inquiry(
         self,
         company_name: str,
