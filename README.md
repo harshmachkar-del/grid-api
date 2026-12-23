@@ -132,7 +132,7 @@ A live one-click version is available in the portal’s **Live Industrial Therma
 ### Install from PyPI
 
 ```bash
-pip install gridapi
+pip install gridapi-engine
 ```
 
 ```python
@@ -142,7 +142,7 @@ client = GridClient(api_key="gk_live_YOUR_API_KEY")
 print(client.health_check())
 ```
 
-The package is published as **`gridapi`** (v0.9.0). The repo-local `sdk.grid_client` import path remains supported for backward compatibility.
+The distribution is published on PyPI as **`gridapi-engine`** (v0.9.0) and imports as **`gridapi`**. The repo-local `sdk.grid_client` import path remains supported for backward compatibility.
 
 ### 1. Get a free API key
 
@@ -566,7 +566,7 @@ pytest
 ```text
 grid-api/
 ├── main.py              # FastAPI app, battery LP + EV fleet LP + industrial thermal LP
-├── pyproject.toml       # PyPI package metadata (gridapi v0.9.0)
+├── pyproject.toml       # PyPI package metadata (gridapi-engine v0.9.0, imports as gridapi)
 ├── gridapi/
 │   ├── __init__.py      # Public SDK exports: GridClient, GridClientError, __version__
 │   └── client.py        # Official GridClient implementation

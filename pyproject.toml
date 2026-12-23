@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gridapi"
+name = "gridapi-engine"
 version = "0.9.0"
 description = "Official Python SDK for GridAPI — battery, EV fleet, and industrial thermal optimization."
 readme = "README.md"

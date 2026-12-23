@@ -26,9 +26,18 @@ def test_sdk_grid_client_remains_backward_compatible():
     assert LegacyGridClientError is GridClientError
 
 
-def test_pyproject_packages_gridapi_v090():
-    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+def test_pyproject_packages_gridapi_engine_v090():
+    root = Path(__file__).resolve().parents[1]
+    pyproject = root / "pyproject.toml"
     text = pyproject.read_text(encoding="utf-8")
-    assert 'name = "gridapi"' in text
+    assert 'name = "gridapi-engine"' in text
     assert 'version = "0.9.0"' in text
     assert 'include = ["gridapi*"]' in text
+
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    html = (root / "static" / "index.html").read_text(encoding="utf-8")
+    assert "pip install gridapi-engine" in readme
+    assert "pip install gridapi-engine" in html
+    assert "from gridapi import GridClient" in readme
+    assert "from gridapi import GridClient" in html
+    assert "pip install gridapi\n" not in readme
