@@ -448,7 +448,8 @@ def test_portal_and_readme_expose_v10_stochastic_and_hacs_card():
     assert "deterministic_schedule" in body
     assert "optimize_stochastic" in body
     assert "Home Assistant (HACS) Ready" in body
-    assert 'href="https://github.com"' in body
+    assert 'href="https://github.com/harshmachkar-del/gridapi-homeassistant"' in body
+    assert "https://grid-api-3n0j.onrender.com" in body
 
     assert "POST /optimize/stochastic" in readme
     assert "POST /demo/stochastic" in readme
