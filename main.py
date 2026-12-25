@@ -2066,7 +2066,7 @@ def test_key_generation_and_quota_enforcement():
     usage_res2 = client.get("/keys/usage", headers={"X-API-Key": api_key})
     assert usage_res2.json()["usage_count"] == 1
 
-    @app.get("/legal", response_class=HTMLResponse)
+@app.get("/legal", response_class=HTMLResponse)
 def legal_page():
     return """<!DOCTYPE html>
 <html lang="en">
