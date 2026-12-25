@@ -2065,3 +2065,48 @@ def test_key_generation_and_quota_enforcement():
 
     usage_res2 = client.get("/keys/usage", headers={"X-API-Key": api_key})
     assert usage_res2.json()["usage_count"] == 1
+
+    @app.get("/legal", response_class=HTMLResponse)
+def legal_page():
+    return """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GridAPI — Terms, Privacy, Refund & Contact</title>
+<style>
+  body { background:#0b0f17; color:#e5e7eb; font-family:Inter,system-ui,sans-serif; max-width:860px; margin:40px auto; padding:0 20px; line-height:1.65; }
+  h1, h2 { color:#10b981; }
+  section { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:20px 24px; margin-bottom:20px; }
+  a { color:#34d399; }
+</style>
+</head>
+<body>
+  <p><a href="/">← Back to GridAPI Home</a></p>
+  <h1>GridAPI — Legal & Compliance Policies</h1>
+
+  <section id="terms">
+    <h2>1. Terms of Service</h2>
+    <p>GridAPI ("we", "our", "us") provides cloud-based linear programming optimization APIs, Python SDKs, and energy tariff modeling tools. By generating an API key or subscribing to a paid plan, you agree to use the service lawfully and within your tier's monthly request quota. Services are provided "as is" for engineering and analytical decision support.</p>
+  </section>
+
+  <section id="privacy">
+    <h2>2. Privacy Policy</h2>
+    <p>We collect only the email address and usage metadata necessary to provision API keys, enforce rate limits, and deliver customer support. Optimization payloads (load, solar, tariff, EV, or thermal schedules) are processed statelessly in memory and are never sold or shared with third parties.</p>
+  </section>
+
+  <section id="refund">
+    <h2>3. Refund & Cancellation Policy</h2>
+    <p><strong>Subscriptions (Pro API / Enterprise):</strong> You may cancel your monthly subscription at any time before your next billing cycle. Full refunds are available within 7 days of initial purchase if fewer than 500 API calls have been used.<br/>
+    <strong>Custom B2B Integrations:</strong> The 50% upfront engineering milestone is refundable prior to project kickoff; once custom development begins, completed milestone work is non-refundable.</p>
+  </section>
+
+  <section id="contact">
+    <h2>4. Contact & Support</h2>
+    <p><strong>Brand:</strong> GridAPI<br/>
+    <strong>Location:</strong> Mumbai, Maharashtra, India<br/>
+    <strong>Support Email:</strong> support@gridapi.dev</p>
+  </section>
+</body>
+</html>"""
+
