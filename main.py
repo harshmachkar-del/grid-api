@@ -2085,28 +2085,43 @@ def legal_page():
   <p><a href="/">← Back to GridAPI Home</a></p>
   <h1>GridAPI — Legal & Compliance Policies</h1>
 
-  <section id="terms">
-    <h2>1. Terms of Service</h2>
-    <p>GridAPI ("we", "our", "us") provides cloud-based linear programming optimization APIs, Python SDKs, and energy tariff modeling tools. By generating an API key or subscribing to a paid plan, you agree to use the service lawfully and within your tier's monthly request quota. Services are provided "as is" for engineering and analytical decision support.</p>
-  </section>
+      <section id="terms">
+        <h2>1. Terms &amp; Conditions (Terms of Service)</h2>
+        <p><strong>1.1 Acceptance of Terms:</strong> Welcome to GridAPI ("Company", "we", "our", "us"), operated by Harsh Machkar from Mumbai, Maharashtra, India. By accessing our website, generating an API key, or purchasing any subscription plan, you agree to be bound by these Terms &amp; Conditions.</p>
+        <p><strong>1.2 Description of Services:</strong> GridAPI provides cloud-hosted mathematical optimization REST APIs (linear and stochastic dispatch for solar-battery microgrids, EV fleets, and thermal systems), interactive web simulators, and developer documentation.</p>
+        <p><strong>1.3 Account &amp; API Key Security:</strong> You are responsible for maintaining the confidentiality of your API keys and account credentials. You agree not to share, resell, reverse-engineer, or exceed the rate limits and monthly request quotas of your selected plan (Free Tier: 1,000 API calls/month; Pro API Tier: $59.00/month for 50,000 API calls/month).</p>
+        <p><strong>1.4 Acceptable Use:</strong> You agree not to use GridAPI for any unlawful activity, automated denial-of-service attacks, or unauthorized scraping of our infrastructure. We reserve the right to suspend API keys that violate rate limits or abuse system stability.</p>
+        <p><strong>1.5 Intellectual Property:</strong> All optimization solvers, API schemas, documentation, code examples, and branding remain the exclusive intellectual property of GridAPI. Customers retain full ownership of all input data and optimization outputs generated via their API calls.</p>
+        <p><strong>1.6 Disclaimer &amp; Limitation of Liability:</strong> GridAPI outputs are provided on an "AS IS" and "AS AVAILABLE" basis for engineering simulation, scheduling, and decision support. You are solely responsible for independent safety verification before applying outputs to physical electrical hardware, inverters, or grid equipment. To the maximum extent permitted by law, GridAPI shall not be liable for indirect, incidental, or consequential damages, and total liability shall not exceed the fees paid by you in the preceding 30 days.</p>
+        <p><strong>1.7 Governing Law:</strong> These Terms &amp; Conditions are governed by and construed in accordance with the laws of India, with exclusive jurisdiction in Mumbai, Maharashtra.</p>
+    </section>
 
-  <section id="privacy">
-    <h2>2. Privacy Policy</h2>
-    <p>We collect only the email address and usage metadata necessary to provision API keys, enforce rate limits, and deliver customer support. Optimization payloads (load, solar, tariff, EV, or thermal schedules) are processed statelessly in memory and are never sold or shared with third parties.</p>
-  </section>
+    <section id="privacy">
+        <h2>2. Privacy Policy</h2>
+        <p><strong>2.1 Information We Collect:</strong> When you register for an API key, subscribe to a paid plan, or contact support, we collect only essential information: your email address, API key hash, subscription tier, and aggregated API request timestamps/counts for rate-limiting and billing.</p>
+        <p><strong>2.2 Statelessness of Optimization Payloads:</strong> Energy load profiles, solar generation forecasts, tariff schedules, EV fleet parameters, and thermal inputs sent to our <code>/optimize/*</code> endpoints are processed transiently in memory to compute your response and are never stored permanently, sold, rented, or used to train third-party models.</p>
+        <p><strong>2.3 Payment Processing (Dodo Payments):</strong> All paid subscriptions and taxes are processed securely by our Merchant of Record, Dodo Payments. GridAPI does not collect, process, or store your full credit/debit card numbers, CVV, or bank account credentials on our servers.</p>
+        <p><strong>2.4 Data Security &amp; Retention:</strong> API keys are stored using cryptographic hashing in isolated cloud PostgreSQL databases encrypted in transit (HTTPS/TLS) and at rest. We retain account metadata only while your account remains active or as required for statutory tax compliance.</p>
+        <p><strong>2.5 Your Rights &amp; Data Deletion:</strong> You may request access to, correction of, or permanent deletion of your account email and API key records at any time by emailing <strong>support@gridapi.dev</strong>. Requests are fulfilled within 7 business days.</p>
+    </section>
 
-  <section id="refund">
-    <h2>3. Refund & Cancellation Policy</h2>
-    <p><strong>Subscriptions (Pro API / Enterprise):</strong> You may cancel your monthly subscription at any time before your next billing cycle. Full refunds are available within 7 days of initial purchase if fewer than 500 API calls have been used.<br/>
-    <strong>Custom B2B Integrations:</strong> The 50% upfront engineering milestone is refundable prior to project kickoff; once custom development begins, completed milestone work is non-refundable.</p>
-  </section>
+    <section id="refund">
+        <h2>3. Refund &amp; Cancellation Policy</h2>
+        <p><strong>3.1 Subscription Cancellation:</strong> You may cancel your GridAPI Pro API ($59.00/month) or Enterprise subscription at any time prior to your next monthly renewal date via your billing portal link or by emailing <strong>support@gridapi.dev</strong>. Upon cancellation, your Pro access continues until the end of the current paid billing cycle, and no further charges will be billed.</p>
+        <p><strong>3.2 7-Day Full Refund Eligibility:</strong> First-time subscribers to the Pro API plan are eligible for a 100% full refund within <strong>7 calendar days</strong> of initial payment, provided fewer than <strong>500 API calls</strong> have been consumed during that period.</p>
+        <p><strong>3.3 Non-Refundable Cases:</strong> Partial-month refunds are not issued after the 7-day window has passed or once 500 or more API calls have been executed in the billing cycle. Renewal charges are non-refundable once the renewal billing date has passed unless required by applicable consumer law.</p>
+        <p><strong>3.4 Custom B2B &amp; Enterprise Integrations:</strong> For custom engineering deployments, the 50% upfront milestone deposit is 100% refundable if canceled prior to project kickoff. Once custom development begins, completed milestone work is non-refundable.</p>
+        <p><strong>3.5 How to Request a Refund:</strong> To request an eligible refund, email <strong>support@gridapi.dev</strong> with your registered account email and payment receipt ID. Approved refunds are processed back to your original payment method within <strong>5 to 10 business days</strong> via Dodo Payments.</p>
+    </section>
 
-  <section id="contact">
-    <h2>4. Contact & Support</h2>
-    <p><strong>Brand:</strong> GridAPI<br/>
-    <strong>Location:</strong> Mumbai, Maharashtra, India<br/>
-    <strong>Support Email:</strong> support@gridapi.dev</p>
-  </section>
+    <section id="contact">
+        <h2>4. Contact &amp; Business Information</h2>
+        <p><strong>Business / Brand Name:</strong> GridAPI<br/>
+        <strong>Proprietor / Founder:</strong> Harsh Machkar<br/>
+        <strong>Operating Address:</strong> Jogeshwari East, Mumbai, Maharashtra 400060, India<br/>
+        <strong>Customer Support Email:</strong> support@gridapi.dev<br/>
+        <strong>Support Response Time:</strong> Within 24 business hours (Monday – Saturday, IST)</p>
+    </section>
 </body>
 </html>"""
 
