@@ -260,6 +260,17 @@
                                 <span>00</span><span></span><span></span><span>03</span><span></span><span></span><span>06</span><span></span><span></span><span>09</span><span></span><span></span><span>12</span><span></span><span></span><span>15</span><span></span><span></span><span>18</span><span></span><span></span><span>21</span><span></span><span>23</span>
                             </div>
                         </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-dark-bg/80 border border-dark-border px-4 py-3">
+                            <span class="text-xs text-dark-muted font-mono">Benchmark your tariff &amp; share savings with your team:</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="const b=document.getElementById('demo-baseline').innerText,o=document.getElementById('demo-optimized').innerText,s=document.getElementById('demo-savings').innerText,p=document.getElementById('demo-savings-pct').innerText;navigator.clipboard.writeText(`GridAPI 24h LP Benchmark: Baseline ${b} -> Optimized ${o} | Net Savings: ${s} (${p}) via https://onrender.com`);this.innerHTML='<i class=\'fa-solid fa-check\'></i><span>Copied Benchmark!</span>';setTimeout(()=>this.innerHTML='<i class=\'fa-solid fa-share-nodes\'></i><span>Copy Benchmark</span>',2200);" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-mono font-semibold transition">
+                                    <i class="fa-solid fa-share-nodes"></i><span>Copy Benchmark</span>
+                                </button>
+                                <a href="https://github.com" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-dark-border text-gray-200 text-xs font-mono font-semibold transition">
+                                    <i class="fa-brands fa-github"></i><span>Star on GitHub</span>
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -889,7 +900,7 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5 max-w-[90rem] mx-auto">
                 <!-- Free Plan -->
                 <div data-price="₹0 / $0/mo" class="rounded-2xl bg-dark-bg border border-dark-border p-6 sm:p-7 flex flex-col justify-between space-y-6">
                     <div class="space-y-4">
@@ -995,6 +1006,34 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                     <button type="button" onclick="openB2bModal()" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 text-sm font-bold transition shadow-lg shadow-amber-500/20 flex items-center justify-center space-x-2">
                         <span>Talk to Enterprise Sales</span>
                         <i class="fa-solid fa-building"></i>
+                    </button>
+                </div>
+
+                <!-- Industrial / Data Center & VPP SLA -->
+                <div data-price="₹2,05,000 / $2,500/mo" class="relative rounded-2xl bg-gradient-to-b from-purple-500/15 to-cyan-500/5 border border-purple-500/40 p-6 sm:p-7 flex flex-col justify-between space-y-6 shadow-lg shadow-purple-500/10">
+                    <div class="absolute -top-3 right-5">
+                        <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-purple-400 text-gray-950 font-bold">Flagship SLA</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xl font-bold text-white">Industrial / Data Center &amp; VPP</h3>
+                            <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300">99.99% SLA</span>
+                        </div>
+                        <div class="flex flex-wrap items-end gap-x-1 gap-y-0.5">
+                            <span class="text-3xl font-extrabold text-white font-mono">₹2,05,000 / $2,500</span>
+                            <span class="text-sm text-dark-muted mb-0.5">/mo</span>
+                        </div>
+                        <p class="text-sm text-dark-muted">Dedicated solver cluster for AI data centers, industrial plants, and utility VPPs.</p>
+                        <ul class="space-y-2 text-sm text-gray-300">
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-purple-400"></i><span><strong class="text-white">Dedicated</strong> isolated solver compute</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-purple-400"></i><span>SCADA / Modbus &amp; inverter webhooks</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-purple-400"></i><span>Multi-megawatt &amp; CVaR fleet dispatch</span></li>
+                            <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-purple-400"></i><span>24/7 direct engineering Slack &amp; SLA</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="openB2bModal()" class="w-full py-3 rounded-xl bg-purple-400 hover:bg-purple-300 text-gray-950 text-sm font-bold transition shadow-lg shadow-purple-500/20 flex items-center justify-center space-x-2">
+                        <span>Deploy Industrial SLA</span>
+                        <i class="fa-solid fa-server"></i>
                     </button>
                 </div>
             </div>
@@ -1265,8 +1304,8 @@ except Exception as e:
                 </form>
             </div>
 
-            <div id="billing-unavailable" class="hidden text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-                No payment method is configured. Set <code class="font-mono">PRO_CHECKOUT_URL</code> or <code class="font-mono">PRO_UPI_ID</code> to enable upgrades.
+            <div id="billing-unavailable" class="hidden text-xs text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 rounded-lg px-3.5 py-2.5 leading-relaxed">
+                Instant self-serve checkout is activating shortly. Need immediate Pro or Enterprise access today? Email <strong class="text-white">support@gridapi.dev</strong> with your API key prefix for priority activation within 2 hours.
             </div>
         </div>
     </div>
