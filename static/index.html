@@ -900,6 +900,14 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                 </p>
             </div>
 
+            <div class="grid grid-cols-1 xl:grid-cols-5 gap-4 max-w-[90rem] mx-auto mb-2">
+                <div class="xl:col-span-2 flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono uppercase tracking-wider">
+                    <i class="fa-solid fa-code"></i><span>Self-Serve Developer Plans (2)</span>
+                </div>
+                <div class="xl:col-span-3 flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/25 text-purple-300 text-[11px] font-mono uppercase tracking-wider">
+                    <i class="fa-solid fa-building"></i><span>Commercial B2B &amp; Enterprise Plans (3)</span>
+                </div>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5 max-w-[90rem] mx-auto">
                 <!-- Free Plan -->
                 <div data-price="₹0 / $0/mo" class="rounded-2xl bg-dark-bg border border-dark-border p-6 sm:p-7 flex flex-col justify-between space-y-6">
@@ -975,7 +983,7 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                             <li class="flex items-start space-x-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>50% upfront via UPI (₹17,500), balance on delivery</span></li>
                         </ul>
                     </div>
-                    <button type="button" onclick="openB2bModal()" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-gray-950 text-sm font-bold transition shadow-lg shadow-cyan-500/20 flex items-center justify-center space-x-2">
+                    <button type="button" onclick="openB2bModal('b2b')" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-gray-950 text-sm font-bold transition shadow-lg shadow-cyan-500/20 flex items-center justify-center space-x-2">
                         <span>Start B2B Project (₹17,500 upfront)</span>
                         <i class="fa-solid fa-handshake"></i>
                     </button>
@@ -1003,7 +1011,7 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                             <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-amber-400"></i><span>Custom deployment options</span></li>
                         </ul>
                     </div>
-                    <button type="button" onclick="openB2bModal()" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 text-sm font-bold transition shadow-lg shadow-amber-500/20 flex items-center justify-center space-x-2">
+                    <button type="button" onclick="openB2bModal('enterprise')" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 text-sm font-bold transition shadow-lg shadow-amber-500/20 flex items-center justify-center space-x-2">
                         <span>Talk to Enterprise Sales</span>
                         <i class="fa-solid fa-building"></i>
                     </button>
@@ -1031,7 +1039,7 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                             <li class="flex items-center space-x-2"><i class="fa-solid fa-check text-purple-400"></i><span>24/7 direct engineering Slack &amp; SLA</span></li>
                         </ul>
                     </div>
-                    <button type="button" onclick="openB2bModal()" class="w-full py-3 rounded-xl bg-purple-400 hover:bg-purple-300 text-gray-950 text-sm font-bold transition shadow-lg shadow-purple-500/20 flex items-center justify-center space-x-2">
+                    <button type="button" onclick="openB2bModal('industrial')" class="w-full py-3 rounded-xl bg-purple-400 hover:bg-purple-300 text-gray-950 text-sm font-bold transition shadow-lg shadow-purple-500/20 flex items-center justify-center space-x-2">
                         <span>Deploy Industrial SLA</span>
                         <i class="fa-solid fa-server"></i>
                     </button>
@@ -1315,8 +1323,8 @@ except Exception as e:
         <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-dark-card border border-cyan-500/30 p-6 sm:p-8 shadow-2xl space-y-5">
             <div class="flex items-start justify-between gap-4">
                 <div class="space-y-1">
-                    <h3 class="text-xl font-bold text-white">Custom B2B Integration</h3>
-                    <p class="text-xs text-dark-muted">White-label calculator, Home Assistant, or dedicated API setup.</p>
+                    <h3 id="b2b-modal-title" class="text-xl font-bold text-white">Custom B2B Integration</h3>
+                    <p id="b2b-modal-subtitle" class="text-xs text-dark-muted">White-label calculator, Home Assistant, or dedicated API setup.</p>
                 </div>
                 <button type="button" onclick="closeB2bModal()" class="text-dark-muted hover:text-white transition" aria-label="Close B2B dialog">
                     <i class="fa-solid fa-xmark text-lg"></i>
@@ -1324,30 +1332,30 @@ except Exception as e:
             </div>
 
             <div class="rounded-xl bg-dark-bg border border-cyan-500/30 p-4 space-y-2">
-                <div class="flex flex-col items-start gap-2">
-                    <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">Project total</span>
-                    <span class="text-xs font-mono text-dark-muted">One-time</span>
+                <div class="flex items-center justify-between gap-2">
+                    <span id="b2b-total-label" class="text-xs font-mono uppercase tracking-wider text-cyan-400">Project total</span>
+                    <span id="b2b-billing-cycle" class="text-xs font-mono text-dark-muted">One-time</span>
                 </div>
                 <div class="flex flex-wrap items-end gap-x-2 gap-y-1">
-                    <span class="text-2xl font-extrabold text-white font-mono">₹35,000</span>
-                    <span class="text-base text-cyan-300 font-mono mb-0.5">/ $450</span>
+                    <span id="b2b-total-inr" class="text-2xl font-extrabold text-white font-mono">₹35,000</span>
+                    <span id="b2b-total-usd" class="text-base text-cyan-300 font-mono mb-0.5">/ $450</span>
                 </div>
                 <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
                     <div class="rounded-lg bg-cyan-500/10 border border-cyan-500/20 px-3 py-2">
-                        <div class="font-mono uppercase tracking-wider text-cyan-300 text-[10px]">50% upfront</div>
-                        <div class="text-white font-mono mt-0.5">₹17,500 / $225</div>
+                        <div id="b2b-box1-label" class="font-mono uppercase tracking-wider text-cyan-300 text-[10px]">50% upfront</div>
+                        <div id="b2b-box1-val" class="text-white font-mono mt-0.5">₹17,500 / $225</div>
                     </div>
                     <div class="rounded-lg bg-dark-card border border-dark-border px-3 py-2">
-                        <div class="font-mono uppercase tracking-wider text-dark-muted text-[10px]">Balance on delivery</div>
-                        <div class="text-white font-mono mt-0.5">₹17,500 / $225</div>
+                        <div id="b2b-box2-label" class="font-mono uppercase tracking-wider text-dark-muted text-[10px]">Balance on delivery</div>
+                        <div id="b2b-box2-val" class="text-white font-mono mt-0.5">₹17,500 / $225</div>
                     </div>
                 </div>
             </div>
 
             <div class="rounded-xl bg-dark-bg border border-dark-border p-4 space-y-2">
                 <div class="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-cyan-400">
-                    <span>Pay 50% via UPI</span>
-                    <span class="text-dark-muted">Milestone 1</span>
+                    <span id="b2b-pay-header">Pay 50% via UPI</span>
+                    <span id="b2b-pay-badge" class="text-dark-muted">Milestone 1</span>
                 </div>
                 <div class="flex items-center justify-between gap-3">
                     <span id="b2b-upi-id" class="font-mono text-sm text-white break-all">Loading...</span>
@@ -1356,7 +1364,7 @@ except Exception as e:
                         <span id="copy-b2b-upi-text">Copy</span>
                     </button>
                 </div>
-                <p class="text-xs text-dark-muted">
+                <p id="b2b-pay-desc" class="text-xs text-dark-muted">
                     Pay <strong class="text-white">₹17,500 / $225</strong> upfront, then share your UTR and project brief. We start immediately and collect the balance when the integration ships.
                 </p>
             </div>
@@ -1364,10 +1372,10 @@ except Exception as e:
             <div class="rounded-xl bg-dark-bg border border-cyan-500/20 p-4 flex flex-col sm:flex-row items-center gap-4">
                 <div id="b2b-qr" class="upi-qr bg-white p-2.5 rounded-xl shrink-0 w-[220px] h-[220px] flex items-center justify-center"></div>
                 <div class="space-y-2 text-center sm:text-left min-w-0">
-                    <div class="text-xs font-mono uppercase tracking-wider text-cyan-400">Scan &amp; pay <span id="b2b-qr-amount-label">₹17,500</span> upfront</div>
-                    <p class="text-xs text-dark-muted">Custom B2B Integration total is ₹35,000 / $450. This QR pre-fills the 50% upfront milestone (₹17,500) in your UPI app.</p>
+                    <div class="text-xs font-mono uppercase tracking-wider text-cyan-400">Scan &amp; pay <span id="b2b-qr-amount-label">₹17,500</span></div>
+                    <p id="b2b-qr-desc" class="text-xs text-dark-muted">Custom B2B Integration total is ₹35,000 / $450. This QR pre-fills the 50% upfront milestone (₹17,500) in your UPI app.</p>
                     <div id="b2b-qr-uri" class="text-[10px] font-mono text-dark-muted break-all"></div>
-                    <p class="text-[10px] text-dark-muted">Merchant: <span class="text-white font-mono">GridAPI</span> &bull; Order note: <span class="text-white font-mono">GridAPI-B2B-Order</span></p>
+                    <p class="text-[10px] text-dark-muted">Merchant: <span class="text-white font-mono">GridAPI</span> &bull; Order note: <span id="b2b-order-note" class="text-white font-mono">GridAPI-B2B-Order</span></p>
                 </div>
             </div>
 
@@ -2125,8 +2133,88 @@ except Exception as e:
             }
         }
 
-        // 5. Custom B2B integration checkout (50% upfront via UPI)
-        async function openB2bModal() {
+        const COMMERCIAL_TIERS = {
+            b2b: {
+                title: 'Custom B2B Integration',
+                subtitle: 'White-label calculator, Home Assistant, or dedicated API setup.',
+                totalLabel: 'Project total',
+                cycle: 'One-time',
+                inr: '₹35,000',
+                usd: '/ $450',
+                box1Label: '50% upfront',
+                box1Val: '₹17,500 / $225',
+                box2Label: 'Balance on delivery',
+                box2Val: '₹17,500 / $225',
+                payHeader: 'Pay 50% via UPI',
+                payBadge: 'Milestone 1',
+                payDesc: 'Pay <strong class="text-white">₹17,500 / $225</strong> upfront, then share your UTR and project brief. We start immediately and collect the balance when the integration ships.',
+                qrAmtLabel: '₹17,500 upfront',
+                qrDesc: 'Custom B2B Integration total is ₹35,000 / $450. This QR pre-fills the 50% upfront milestone (₹17,500) in your UPI app.',
+                upiAmount: '17500',
+                orderNote: 'GridAPI-B2B-Order'
+            },
+            enterprise: {
+                title: 'Enterprise Multi-Site License',
+                subtitle: 'Unlimited calls + SLA for energy companies, EPCs, and multi-site portfolios.',
+                totalLabel: 'Monthly license',
+                cycle: 'Billed monthly',
+                inr: '₹95,000',
+                usd: '/ $1,150/mo',
+                box1Label: 'Month 1 activation',
+                box1Val: '₹95,000 / $1,150',
+                box2Label: 'Quota & SLA',
+                box2Val: 'Unlimited + SLA',
+                payHeader: 'Activate via UPI / Invoice',
+                payBadge: 'Enterprise Tier',
+                payDesc: 'Pay <strong class="text-white">₹95,000 / $1,150</strong> for Month 1 activation and submit your UTR + company details below, or request a wire/GST invoice.',
+                qrAmtLabel: '₹95,000',
+                qrDesc: 'Enterprise Multi-Site License is ₹95,000 / $1,150/mo. This QR pre-fills ₹95,000 in your UPI app for immediate multi-site onboarding.',
+                upiAmount: '95000',
+                orderNote: 'GridAPI-Enterprise-Order'
+            },
+            industrial: {
+                title: 'Industrial / Data Center & VPP SLA',
+                subtitle: 'Dedicated solver cluster, SCADA/Modbus webhooks, and 99.99% uptime SLA.',
+                totalLabel: 'Flagship SLA license',
+                cycle: 'Billed monthly',
+                inr: '₹2,05,000',
+                usd: '/ $2,500/mo',
+                box1Label: 'Month 1 activation',
+                box1Val: '₹2,05,000 / $2,500',
+                box2Label: 'Compute & SLA',
+                box2Val: 'Dedicated + 99.99%',
+                payHeader: 'Activate Flagship SLA',
+                payBadge: 'Priority SLA',
+                payDesc: 'Pay <strong class="text-white">₹2,05,000 / $2,500</strong> for Month 1 dedicated solver provisioning and share your facility/VPP brief below.',
+                qrAmtLabel: '₹2,05,000',
+                qrDesc: 'Industrial / Data Center & VPP SLA is ₹2,05,000 / $2,500/mo. This QR pre-fills ₹2,05,000 in your UPI app for immediate provisioning.',
+                upiAmount: '205000',
+                orderNote: 'GridAPI-Industrial-SLA'
+            }
+        };
+
+        // 5. Commercial B2B, Enterprise & Industrial SLA checkout
+        async function openB2bModal(tier = 'b2b') {
+            const cfg = COMMERCIAL_TIERS[tier] || COMMERCIAL_TIERS.b2b;
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            setTxt('b2b-modal-title', cfg.title);
+            setTxt('b2b-modal-subtitle', cfg.subtitle);
+            setTxt('b2b-total-label', cfg.totalLabel);
+            setTxt('b2b-billing-cycle', cfg.cycle);
+            setTxt('b2b-total-inr', cfg.inr);
+            setTxt('b2b-total-usd', cfg.usd);
+            setTxt('b2b-box1-label', cfg.box1Label);
+            setTxt('b2b-box1-val', cfg.box1Val);
+            setTxt('b2b-box2-label', cfg.box2Label);
+            setTxt('b2b-box2-val', cfg.box2Val);
+            setTxt('b2b-pay-header', cfg.payHeader);
+            setTxt('b2b-pay-badge', cfg.payBadge);
+            const payDescEl = document.getElementById('b2b-pay-desc');
+            if (payDescEl) payDescEl.innerHTML = cfg.payDesc;
+            setTxt('b2b-qr-amount-label', cfg.qrAmtLabel);
+            setTxt('b2b-qr-desc', cfg.qrDesc);
+            setTxt('b2b-order-note', cfg.orderNote);
+
             const modal = document.getElementById('b2b-modal');
             const upiEl = document.getElementById('b2b-upi-id');
             const unavailable = document.getElementById('b2b-unavailable');
@@ -2139,12 +2227,10 @@ except Exception as e:
             const upiId = (config.upi_id || '').trim();
             if (upiId) {
                 upiEl.textContent = upiId;
-                const amountLabel = document.getElementById('b2b-qr-amount-label');
-                if (amountLabel) amountLabel.textContent = '₹17,500';
                 renderUpiQr(
                     'b2b-qr',
                     'b2b-qr-uri',
-                    buildUpiUri(upiId, B2B_UPFRONT_UPI_AMOUNT, 'GridAPI-B2B-Order')
+                    buildUpiUri(upiId, cfg.upiAmount, cfg.orderNote)
                 );
             } else {
                 upiEl.textContent = 'Not configured';
