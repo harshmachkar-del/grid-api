@@ -433,7 +433,7 @@
                             </div>
 
                             <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-3">
-                                <div class="flex items-center justify-between">
+                                <div class="flex flex-col items-start gap-2">
                                     <h3 class="text-sm font-bold text-white">Indoor temperature trajectory (&deg;C)</h3>
                                     <span class="text-[10px] font-mono text-dark-muted">Amber bar = temperature</span>
                                 </div>
@@ -496,9 +496,9 @@
 
                             <div class="rounded-xl border border-dark-border bg-dark-card/60 p-3 text-[11px] text-dark-muted space-y-1.5">
                                 <div class="text-[10px] font-mono uppercase tracking-wider text-amber-300">Built-in scenario set</div>
-                                <div class="flex items-center justify-between"><span>Clear Sky</span><span class="font-mono text-white">40%</span></div>
-                                <div class="flex items-center justify-between"><span>Afternoon Cloud Cover</span><span class="font-mono text-white">30%</span></div>
-                                <div class="flex items-center justify-between"><span>Heatwave Peak Load</span><span class="font-mono text-white">30%</span></div>
+                                <div class="flex flex-col items-start gap-2"><span>Clear Sky</span><span class="font-mono text-white">40%</span></div>
+                                <div class="flex flex-col items-start gap-2"><span>Afternoon Cloud Cover</span><span class="font-mono text-white">30%</span></div>
+                                <div class="flex flex-col items-start gap-2"><span>Heatwave Peak Load</span><span class="font-mono text-white">30%</span></div>
                             </div>
 
                             <button type="button" id="stochastic-run-btn" onclick="runStochasticDemo()"
@@ -641,7 +641,7 @@
 
                 <div class="xl:col-span-2 space-y-4">
                     <div class="rounded-2xl bg-dark-bg border border-dark-border p-4 space-y-3">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-col items-start gap-2">
                             <h3 class="text-sm font-bold text-white">One-line iframe embed</h3>
                             <span class="text-[10px] font-mono text-cyan-400 uppercase tracking-wider">Copy &amp; paste</span>
                         </div>
@@ -806,7 +806,7 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
 
                 <!-- Result Area (Hidden by default) -->
                 <div id="key-result-container" class="hidden space-y-3 pt-4 border-t border-dark-border">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-col items-start gap-2">
                         <span class="text-xs font-mono text-emerald-400 uppercase tracking-wider font-semibold">Your Live API Key</span>
                         <span class="text-xs text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded">Save this key now!</span>
                     </div>
@@ -904,12 +904,12 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                 <!-- Free Plan -->
                 <div data-price="₹0 / $0/mo" class="rounded-2xl bg-dark-bg border border-dark-border p-6 sm:p-7 flex flex-col justify-between space-y-6">
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-col items-start gap-2">
                             <h3 class="text-xl font-bold text-white">Free</h3>
                             <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-gray-500/10 border border-gray-500/20 text-gray-300">Starter</span>
                         </div>
                         <div class="flex flex-wrap items-end gap-x-1 gap-y-0.5">
-                            <span class="text-3xl font-extrabold text-white font-mono">₹0 / $0</span>
+                            <span class="text-2xl font-extrabold text-white font-mono">₹0 / $0</span>
                             <span class="text-sm text-dark-muted mb-0.5">/mo</span>
                         </div>
                         <p class="text-sm text-dark-muted">Everything you need to build and test your first battery optimization workflows.</p>
@@ -931,12 +931,12 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                         <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500 text-gray-950 font-bold">Most popular</span>
                     </div>
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-col items-start gap-2">
                             <h3 class="text-xl font-bold text-white">Pro API</h3>
                             <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">50&times; quota</span>
                         </div>
                         <div class="flex flex-wrap items-end gap-x-1 gap-y-0.5">
-                            <span class="text-3xl font-extrabold text-white font-mono">₹4,999 / $59</span>
+                            <span class="text-2xl font-extrabold text-white font-mono">₹4,999 / $59</span>
                             <span class="text-sm text-dark-muted mb-0.5">/mo</span>
                         </div>
                         <p class="text-sm text-dark-muted">For production workloads that need headroom for fleets, VPPs, and microgrids.</p>
@@ -959,12 +959,12 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                         <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-cyan-500 text-gray-950 font-bold">Done for you</span>
                     </div>
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-col items-start gap-2">
                             <h3 class="text-xl font-bold text-white">Custom B2B Integration</h3>
                             <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">One-time</span>
                         </div>
                         <div class="flex flex-wrap items-end gap-x-2 gap-y-1">
-                            <span class="text-3xl font-extrabold text-white font-mono">₹35,000 / $450</span>
+                            <span class="text-2xl font-extrabold text-white font-mono">₹35,000 / $450</span>
                             <span class="text-sm text-dark-muted mb-0.5">one-time</span>
                         </div>
                         <p class="text-sm text-dark-muted">We build and ship the integration for your product or site — not just an API key.</p>
@@ -987,12 +987,12 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                         <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-amber-400 text-gray-950 font-bold">Enterprise</span>
                     </div>
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-col items-start gap-2">
                             <h3 class="text-xl font-bold text-white">Enterprise Multi-Site License</h3>
                             <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300">Unlimited</span>
                         </div>
                         <div class="flex flex-wrap items-end gap-x-1 gap-y-0.5">
-                            <span class="text-3xl font-extrabold text-white font-mono">₹95,000 / $1,150</span>
+                            <span class="text-2xl font-extrabold text-white font-mono">₹95,000 / $1,150</span>
                             <span class="text-sm text-dark-muted mb-0.5">/mo</span>
                         </div>
                         <p class="text-sm text-dark-muted">Multi-site rollout for energy companies, EPCs, and enterprise portfolios.</p>
@@ -1015,12 +1015,12 @@ subject to  C&middot;&Delta;T = (T_out &minus; T)/R &minus; COP&middot;chiller, 
                         <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-purple-400 text-gray-950 font-bold">Flagship SLA</span>
                     </div>
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-col items-start gap-2">
                             <h3 class="text-xl font-bold text-white">Industrial / Data Center &amp; VPP</h3>
                             <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300">99.99% SLA</span>
                         </div>
                         <div class="flex flex-wrap items-end gap-x-1 gap-y-0.5">
-                            <span class="text-3xl font-extrabold text-white font-mono">₹2,05,000 / $2,500</span>
+                            <span class="text-2xl font-extrabold text-white font-mono">₹2,05,000 / $2,500</span>
                             <span class="text-sm text-dark-muted mb-0.5">/mo</span>
                         </div>
                         <p class="text-sm text-dark-muted">Dedicated solver cluster for AI data centers, industrial plants, and utility VPPs.</p>
@@ -1324,12 +1324,12 @@ except Exception as e:
             </div>
 
             <div class="rounded-xl bg-dark-bg border border-cyan-500/30 p-4 space-y-2">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-col items-start gap-2">
                     <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">Project total</span>
                     <span class="text-xs font-mono text-dark-muted">One-time</span>
                 </div>
                 <div class="flex flex-wrap items-end gap-x-2 gap-y-1">
-                    <span class="text-3xl font-extrabold text-white font-mono">₹35,000</span>
+                    <span class="text-2xl font-extrabold text-white font-mono">₹35,000</span>
                     <span class="text-base text-cyan-300 font-mono mb-0.5">/ $450</span>
                 </div>
                 <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
