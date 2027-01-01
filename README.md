@@ -461,6 +461,7 @@ The developer portal also includes an **Embed Free Solar & Chiller Calculator** 
 | Pro API | ₹4,999 / $59/mo | 50,000 |
 | Custom B2B Integration | ₹35,000 / $450 one-time | Custom scope |
 | Enterprise Multi-Site License | ₹95,000 / $1,150/mo | Unlimited + SLA |
+| Industrial / Data Center & VPP SLA | ₹2,05,000 / $2,500/mo | Dedicated solver + 99.99% SLA |
 
 **Custom B2B Integration** covers a white-label solar/EV tariff calculator, Home Assistant integration, or dedicated API setup. Billing is **50% upfront via UPI** (₹17,500 / $225) with the balance due on delivery. The **Enterprise Multi-Site License** includes unlimited calls and an SLA for multi-site portfolios.
 
